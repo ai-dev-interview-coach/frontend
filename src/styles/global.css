@@ -1,0 +1,21 @@
+/* 공통 색상 변수 선언 */
+:root {
+    --primary-color: #6366F1;
+    --background-color: #0B1120;
+    --text-color: #FFFFFF;
+}
+
+/* 전체 요소 기본 설정 */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* 웹사이트 전체 기본 스타일 */
+body {
+    background-color: var(--background-color);
+    color: var(--text-color);
+    font-size: 16px;
+    font-family: sans-serif;
+}

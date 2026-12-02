@@ -1,0 +1,289 @@
+/* 로그인 페이지 전체 배경 */
+.login-page {
+    width: 100%;
+    min-height: 100vh;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 30px;
+
+    background: linear-gradient(
+        135deg,
+        #F8F7FF,
+        #E4E0FF
+    );
+
+    color: #111827;
+}
+
+/* 중앙 로그인 카드 */
+.login-card {
+    width: 100%;
+    max-width: 500px;
+
+    padding: 40px;
+
+    background-color: #FFFFFF;
+    border-radius: 32px;
+
+    box-shadow: 0 15px 50px rgba(99, 102, 241, 0.15);
+}
+
+/* 로그인 로고 전체 영역 */
+.login-logo {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+/* 로그인 로고 이미지 */
+.login-logo img {
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+}
+
+/* InterMate 영문 서비스명 */
+.login-logo-text h1 {
+    font-size: 32px;
+    font-weight: bold;
+    color: #111827;
+}
+
+/* 인터메이트 한글 서비스명 */
+.login-logo-text span {
+    font-size: 17px;
+    color: #64748B;
+}
+
+/* IT 기술면접 연습 서비스 문구 */
+.login-title {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+
+    font-size: 20px;
+    font-weight: 700;
+    text-align: center;
+    margin-bottom: 34px;
+}
+
+/* 추가: 서비스 소개 문구 양쪽 장식선 */
+.login-title::before,
+.login-title::after {
+    content: '';
+    width: 30px;
+    height: 1px;
+    background-color: #C4B5FD;
+}
+
+/* 자체 로그인 양식 전체 */
+.login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* 입력창과 아이콘을 감싸는 영역 */
+.login-input-box {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+
+    width: 100%;
+    height: 52px;
+    padding: 0 16px;
+
+    border: 1px solid #D1D5DB;
+    border-radius: 12px;
+    background-color: transparent;
+}
+
+/* 실제 텍스트 입력창 */
+.login-input-box input {
+    flex: 1;
+    min-width: 0;
+
+    border: none;
+    outline: none;
+    background-color: transparent;
+
+    font-size: 17px;
+    color: #111827;
+}
+
+/* 입력 안내 문구 */
+.login-input-box input::placeholder {
+    color: #6B7280;
+}
+
+/* 입력창 선택 시 테두리 색상 변경 */
+.login-input-box:focus-within {
+    border-color: var(--primary-color);
+}
+
+/* 이메일 및 자물쇠 아이콘 */
+.login-input-box img {
+    width: 23px;
+    height: 23px;
+    object-fit: contain;
+    flex-shrink: 0;
+    opacity: 0.7;
+}
+
+/* 비밀번호 표시 및 숨김 버튼 */
+.login-password-toggle {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 0;
+    border: none;
+    background-color: transparent;
+
+    color: #64748B;
+    cursor: pointer;
+}
+
+/* 비밀번호 표시 및 숨김 아이콘 */
+.login-password-toggle img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+
+/* 추가: 자체 로그인 버튼 */
+.login-submit-btn {
+    width: 100%;
+    height: 54px;
+    margin-top: 6px;
+
+    background: linear-gradient(
+        135deg,
+        #8875FF,
+        #7054F5
+    );
+
+    color: #FFFFFF;
+    border: none;
+    border-radius: 12px;
+
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+/* 추가: 자체 로그인 버튼 마우스 효과 */
+.login-submit-btn:hover {
+    filter: brightness(1.1);
+}
+
+/* 추가: 회원가입 안내 영역 */
+.login-signup {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+
+    margin-top: 20px;
+    font-size: 16px;
+    color: #374151;
+}
+
+/* 추가: 회원가입 링크 */
+.login-signup a {
+    color: #7054F5;
+    text-decoration: none;
+    font-weight: 700;
+}
+
+/* 회원가입 링크 마우스 효과 */
+.login-signup a:hover {
+    text-decoration: underline;
+}
+
+/* 소셜 로그인 구분 영역 */
+.login-divider {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+
+    margin: 36px 0 26px;
+
+    font-size: 15px;
+    font-weight: 500;
+    color: #4B5563;
+}
+
+/* 문구 양쪽 구분선 */
+.login-divider::before,
+.login-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background-color: #D1D5DB;
+}
+
+/* 소셜 로그인 전체 영역 */
+.login-social {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+/* 소셜 로그인 버튼 공통 디자인 */
+.login-social button {
+    width: 100%;
+    height: 54px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+
+    border-radius: 12px;
+    font-size: 17px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+/* 카카오 로그인 */
+.login-kakao-btn {
+    background-color: #FEE500;
+    color: #191919;
+    border: none;
+}
+
+/* 네이버 로그인 */
+.login-naver-btn {
+    background-color: #03C75A;
+    color: #FFFFFF;
+    border: none;
+}
+
+/* 구글 로그인 */
+.login-google-btn {
+    background-color: #FFFFFF;
+    color: #111827;
+    border: 1px solid #D1D5DB;
+}
+
+/* 소셜 로그인 버튼 마우스 효과 */
+.login-social button:hover {
+    filter: brightness(0.95);
+}
+
+/* 소셜 로그인 로고 이미지 */
+.login-social img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
