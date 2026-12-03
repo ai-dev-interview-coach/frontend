@@ -1,0 +1,695 @@
+/* ========================================= */
+/* 1. 마이페이지 전체 레이아웃 */
+/* ========================================= */
+
+/* 직접 작성한 부분 - 마이페이지 전체 배경 */
+.mypage {
+    width: 100%;
+    min-height: calc(100vh - 70px);
+    padding: 28px 40px 60px;
+    background-color: #F3F2FA;
+    color: #111827;
+}
+
+/* 직접 작성한 부분 - 콘텐츠 너비 및 중앙 정렬 */
+.mypage-container {
+    width: 100%;
+    max-width: 1440px;
+    margin: 0 auto;
+}
+
+/* 마이페이지 제목 영역 */
+.mypage-title {
+    margin-bottom: 24px;
+}
+
+/* 마이페이지 제목 */
+.mypage-title h1 {
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+/* 마이페이지 설명 문구 */
+.mypage-title p {
+    font-size: 16px;
+    color: #64748B;
+}
+
+
+/* ========================================= */
+/* 2. 프로필 및 상단 통계 영역 */
+/* ========================================= */
+
+/* 직접 작성한 부분 - 프로필 전체 레이아웃 */
+.mypage-profile {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.4fr;
+    align-items: center;
+    min-height: 124px;
+    padding: 22px 32px;
+    background-color: white;
+    border: 1px solid #E2E2EB;
+    border-radius: 18px;
+    margin-bottom: 32px;
+}
+
+/* 사용자 정보 영역 */
+.mypage-user {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+
+    padding-right: 24px;
+    border-right: 1px solid #E2E2EB;
+}
+
+/* 임시 프로필 이미지 */
+.mypage-avatar {
+    position: relative;
+
+    width: 80px;
+    height: 80px;
+    flex-shrink: 0;
+
+    background: linear-gradient(
+        135deg,
+        #E0DDFF,
+        #A8ADF5
+    );
+
+    border-radius: 50%;
+    overflow: hidden;
+}
+
+/* 프로필 이미지 머리 부분 */
+.mypage-avatar-head {
+    position: absolute;
+    top: 20px;
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    width: 24px;
+    height: 24px;
+
+    background-color: #FFFFFF;
+    border-radius: 50%;
+}
+
+/* 프로필 이미지 몸통 부분 */
+.mypage-avatar-body {
+    position: absolute;
+    bottom: -12px;
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    width: 58px;
+    height: 46px;
+
+    background-color: #FFFFFF;
+    border-radius: 50%;
+}
+
+/* 사용자 이름 */
+.mypage-user-info h2 {
+    font-size: 24px;
+    margin-bottom: 6px;
+}
+
+/* 사용자 이메일 */
+.mypage-user-info p {
+    font-size: 15px;
+    color: #64748B;
+    overflow-wrap: anywhere;
+}
+
+/* 관심 직무 영역 */
+.mypage-job {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+
+    padding: 0 32px;
+    border-right: 1px solid #E2E2EB;
+}
+
+/* 관심 직무 안내 문구 */
+.mypage-job > span {
+    font-size: 16px;
+    color: #475569;
+}
+
+/* 관심 직무 및 수정 버튼 배치 */
+.mypage-job-select {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+/* 직무 공통 태그 */
+.mypage-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 6px 16px;
+
+    background-color: #E9E5FF;
+    color: #5942C7;
+
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+/* 관심 직무 수정 버튼 */
+.mypage-job-select button {
+    width: 42px;
+    height: 34px;
+
+    /* 추가: 연필 아이콘 중앙 정렬 */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background-color: #FFFFFF;
+    border: 1px solid #DCDCE5;
+    border-radius: 8px;
+
+    color: #111827;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+/* 통계 전체 영역 */
+.mypage-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+
+    padding-left: 20px;
+}
+
+/* 개별 통계 영역 */
+.mypage-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+
+    padding: 8px 12px;
+    border-right: 1px solid #E2E2EB;
+}
+
+/* 마지막 통계 영역의 구분선 제거 */
+.mypage-stat:last-child {
+    border-right: none;
+}
+
+/* 통계 항목명 */
+.mypage-stat span {
+    font-size: 14px;
+    color: #475569;
+    white-space: nowrap;
+}
+
+/* 추가: 통계 아이콘 및 글자 가로 배치 */
+.mypage-stat-label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+/* 추가: 통계 아이콘 색상 */
+.mypage-stat-label svg {
+    color: #111827;
+    flex-shrink: 0;
+}
+
+/* 통계 숫자 */
+.mypage-stat strong {
+    font-size: 27px;
+    font-weight: 700;
+}
+
+
+/* ========================================= */
+/* 3. 면접 기록 및 필터 영역 */
+/* ========================================= */
+
+/* 면접 기록 제목, 필터, 정렬 배치 */
+.mypage-records-header {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+
+    margin-bottom: 30px;
+}
+
+/* 면접 기록 제목 */
+.mypage-records-header h2 {
+    font-size: 25px;
+    white-space: nowrap;
+}
+
+/* 직무 필터 버튼 전체 */
+.mypage-filters {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+/* 직무 필터 버튼 공통 디자인 */
+.mypage-filter {
+    padding: 10px 24px;
+
+    background-color: #FFFFFF;
+    color: #111827;
+
+    border: 1px solid #E0E0E8;
+    border-radius: 30px;
+
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+
+    transition: 0.2s;
+}
+
+/* 현재 선택된 직무 필터 */
+.mypage-filter.active {
+    background: linear-gradient(
+        135deg,
+        #8070E9,
+        #6245D4
+    );
+
+    color: #FFFFFF;
+    border-color: transparent;
+}
+
+/* 선택되지 않은 직무 필터 마우스 효과 */
+.mypage-filter:hover:not(.active) {
+    background-color: #EDE9FF;
+}
+
+/* 정렬 선택창 */
+.mypage-sort {
+    margin-left: auto;
+
+    padding: 12px 16px;
+
+    background-color: #FFFFFF;
+    color: #111827;
+
+    border: 1px solid #DCDCE5;
+    border-radius: 10px;
+
+    font-size: 14px;
+    cursor: pointer;
+}
+
+
+/* ========================================= */
+/* 4. 면접 기록 타임라인 */
+/* ========================================= */
+
+/* 타임라인 전체 영역 */
+.mypage-timeline {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+/* 타임라인 세로 연결선 */
+.mypage-timeline::before {
+    content: '';
+
+    position: absolute;
+    top: 20px;
+    bottom: 30px;
+    left: 7px;
+
+    width: 2px;
+    background-color: #D8D3F0;
+}
+
+/* 개별 면접 기록 전체 */
+.mypage-record {
+    display: grid;
+    grid-template-columns: 145px minmax(0, 1fr);
+    gap: 20px;
+
+    position: relative;
+}
+
+/* 왼쪽 날짜 영역 */
+.mypage-date {
+    position: relative;
+
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    padding: 6px 0 0 42px;
+}
+
+/* 면접 기록 날짜 */
+.mypage-date strong {
+    font-size: 16px;
+    font-weight: 500;
+}
+
+/* 면접 기록 시간 */
+.mypage-date span {
+    font-size: 14px;
+    color: #64748B;
+}
+
+/* 타임라인 원형 표시 */
+.mypage-dot {
+    position: absolute;
+    top: 12px;
+    left: 0;
+
+    width: 16px;
+    height: 16px;
+
+    background-color: #FFFFFF;
+    border: 2px solid #C4BFDE;
+    border-radius: 50%;
+}
+
+/* 펼쳐진 기록의 원형 표시 */
+.mypage-record.open .mypage-dot {
+    border: 4px solid #7054D5;
+}
+
+
+/* ========================================= */
+/* 5. 면접 기록 카드 */
+/* ========================================= */
+
+/* 면접 기록 카드 전체 */
+.mypage-record-card {
+    background-color: #FFFFFF;
+
+    border: 1px solid #DEDEE8;
+    border-radius: 12px;
+
+    overflow: hidden;
+
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.03);
+}
+
+/* 직접 작성한 부분 - 면접 기록 제목 및 총점 배치 */
+.mypage-record-summary {
+    width: 100%;
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 14px 28px;
+    border: none;
+    background-color: transparent;
+    text-align: left;
+    cursor: pointer;
+
+    color: #111827;
+}
+
+/* 펼쳐진 기록의 제목 영역 */
+.mypage-record.open .mypage-record-summary {
+    background-color: #EEEBFC;
+}
+
+/* 기록 제목 및 직무 태그 배치 */
+.mypage-record-info {
+    flex: 1;
+
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+/* 면접 기록 제목 */
+.mypage-record-info h3 {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+/* 면접 총점 영역 */
+.mypage-score {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    white-space: nowrap;
+}
+
+/* 총점 안내 문구 */
+.mypage-score span {
+    font-size: 14px;
+    color: #475569;
+}
+
+/* 실제 면접 점수 */
+.mypage-score strong {
+    font-size: 23px;
+    color: #6346D1;
+}
+
+/* 펼치기 및 접기 화살표 */
+.mypage-arrow {
+    width: 11px;
+    height: 11px;
+
+    border-right: 2px solid #334155;
+    border-bottom: 2px solid #334155;
+
+    transform: rotate(45deg);
+    transition: transform 0.2s;
+}
+
+/* 펼쳐진 상태에서 화살표 방향 변경 */
+.mypage-record.open .mypage-arrow {
+    transform: rotate(225deg);
+    border-color: #6346D1;
+}
+
+
+/* ========================================= */
+/* 6. 펼쳐진 면접 상세 영역 */
+/* ========================================= */
+
+/* 직접 작성한 부분 - 상세 영역 3열 배치 */
+.mypage-record-detail {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr 0.95fr;
+    padding: 20px 24px;
+}
+
+/* 세부 영역 공통 제목 */
+.mypage-record-detail h3 {
+    /* 추가: 제목과 아이콘 가로 배치 */
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    font-size: 18px;
+    font-weight: 700;
+
+    margin-bottom: 16px;
+}
+
+/* 추가: 세부 영역 제목 아이콘 */
+.mypage-record-detail h3 svg {
+    color: #111827;
+    flex-shrink: 0;
+}
+
+
+/* ========================================= */
+/* 7. 질문 목록 영역 */
+/* ========================================= */
+
+/* 질문 목록 전체 영역 */
+.mypage-questions {
+    padding-right: 22px;
+    border-right: 1px solid #E2E2EB;
+}
+
+/* 질문 버튼 목록 */
+.mypage-question-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* 개별 질문 버튼 */
+.mypage-question {
+    width: 100%;
+
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    padding: 12px 10px;
+
+    border: none;
+    border-radius: 8px;
+
+    background-color: transparent;
+    color: #111827;
+
+    font-size: 14px;
+    line-height: 1.5;
+    text-align: left;
+    cursor: pointer;
+}
+
+/* 현재 선택된 질문 */
+.mypage-question.active {
+    background-color: #E9E5FB;
+}
+
+/* 질문 번호 */
+.mypage-question > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+
+    background-color: #F0EEFA;
+    border-radius: 50%;
+
+    font-weight: 600;
+}
+
+
+/* ========================================= */
+/* 8. AI 피드백 영역 */
+/* ========================================= */
+
+/* AI 피드백 전체 영역 */
+.mypage-feedback {
+    padding: 0 22px;
+    border-right: 1px solid #E2E2EB;
+}
+
+/* AI 피드백 배경 박스 */
+.mypage-feedback-box {
+    padding: 14px;
+
+    background-color: #F2EFFB;
+    border-radius: 12px;
+}
+
+/* 잘한 점 및 보완할 점 제목 */
+.mypage-feedback-box h4 {
+    /* 추가: 피드백 아이콘과 글자 가로 배치 */
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    font-size: 15px;
+    margin-bottom: 6px;
+}
+
+/* 추가: 잘한 점 및 보완할 점 아이콘 색상 */
+.mypage-feedback-box h4 svg {
+    color: #5942C7;
+    flex-shrink: 0;
+}
+
+/* AI 피드백 세부 내용 */
+.mypage-feedback-box ul {
+    padding-left: 18px;
+    margin-bottom: 18px;
+
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+/* 마지막 목록의 아래 여백 제거 */
+.mypage-feedback-box ul:last-child {
+    margin-bottom: 0;
+}
+
+
+/* ========================================= */
+/* 9. 답변 분석 영역 */
+/* ========================================= */
+
+/* 답변 분석 전체 영역 */
+.mypage-analysis {
+    padding-left: 24px;
+}
+
+/* 분석 항목 목록 */
+.mypage-analysis-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+
+    padding-top: 10px;
+}
+
+/* 개별 분석 항목 */
+.mypage-analysis-item {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 42px;
+    align-items: center;
+    gap: 12px;
+
+    font-size: 14px;
+}
+
+/* 분석 그래프 배경 */
+.mypage-progress {
+    width: 100%;
+    height: 14px;
+
+    background-color: #E7E4F2;
+    border-radius: 20px;
+
+    overflow: hidden;
+}
+
+/* 실제 점수만큼 채워지는 그래프 */
+.mypage-progress-fill {
+    height: 100%;
+
+    background: linear-gradient(
+        90deg,
+        #8264E9,
+        #9295F5
+    );
+
+    border-radius: 20px;
+    transition: width 0.3s;
+}
+
+
+/* ========================================= */
+/* 10. 데이터가 없는 경우 */
+/* ========================================= */
+
+.mypage-empty {
+    padding: 32px;
+
+    color: #64748B;
+    text-align: center;
+}

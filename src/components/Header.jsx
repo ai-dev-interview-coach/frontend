@@ -1,18 +1,20 @@
 import '../styles/Header.css';
 import logo from '../assets/icons/logo.png';
-import { useNavigate } from 'react-router-dom';
+
+// 변경: Link 추가
+import { useNavigate, Link } from 'react-router-dom';
 
 function Header() {
-
-    // 페이지 이동을 위한 함수
     const navigate = useNavigate();
 
     return (
         <header className="header">
-            <div className="header-logo">
+
+            {/* 변경: 로고와 서비스명 전체 클릭 시 홈 이동 */}
+            <Link to="/" className="header-logo">
                 <img src={logo} alt="InterMate 로고" />
                 <span>InterMate</span>
-            </div>
+            </Link>
 
             <nav className="header-menu">
                 <a href="/">홈</a>
@@ -27,7 +29,6 @@ function Header() {
                     ☀
                 </button>
 
-                {/* 추가: 클릭하면 로그인 페이지로 이동 */}
                 <button
                     className="header-login-btn"
                     type="button"
@@ -39,6 +40,7 @@ function Header() {
                 <button className="header-signup-btn" type="button">
                     회원가입
                 </button>
+
             </div>
         </header>
     );
