@@ -1,9 +1,9 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
-import Header from './components/Header';
 import Login from './pages/Login';
 
 // 수정: mypage → MyPage
 import MyPage from './pages/MyPage';
+import Home from './pages/Home';
 
 function App() {
     return (
@@ -11,7 +11,7 @@ function App() {
             <Routes>
 
                 {/* 메인 화면 */}
-                <Route path="/" element={<Header />} />
+                <Route path="/" element={<Home />} />
 
                 {/* 로그인 화면 */}
                 <Route path="/login" element={<Login />} />
