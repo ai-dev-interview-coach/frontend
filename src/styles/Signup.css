@@ -1,0 +1,403 @@
+/* ========================================
+   회원가입 페이지 공통 색상
+   ======================================== */
+
+.signup-page {
+    --signup-card-bg: #FFFFFF;
+    --signup-text: #111827;
+    --signup-muted: #6B7280;
+    --signup-border: #D1D5DB;
+    --signup-input-bg: #FFFFFF;
+    --signup-primary: #7054F5;
+
+    width: 100%;
+    min-height: 100vh;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 40px 20px;
+
+    background: linear-gradient(
+        135deg,
+        #F8F7FF,
+        #EEEAFF,
+        #E6E0FA
+    );
+
+    color: var(--signup-text);
+}
+
+
+/* ========================================
+   회원가입 카드
+   ======================================== */
+
+.signup-card {
+    width: 100%;
+    max-width: 500px;
+
+    padding: 40px;
+
+    background-color: var(--signup-card-bg);
+    border-radius: 32px;
+
+    box-shadow: 0 12px 40px rgba(112, 84, 245, 0.1);
+}
+
+
+/* ========================================
+   로고
+   ======================================== */
+
+.signup-logo {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+
+    margin-bottom: 28px;
+
+    color: var(--signup-text);
+    text-decoration: none;
+}
+
+.signup-logo img {
+    width: 64px;
+    height: 64px;
+    object-fit: contain;
+}
+
+.signup-logo h1 {
+    font-size: 30px;
+    font-weight: 700;
+}
+
+.signup-logo p {
+    margin-top: 3px;
+    font-size: 17px;
+    color: var(--signup-muted);
+}
+
+
+/* ========================================
+   회원가입 제목
+   ======================================== */
+
+.signup-title {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 22px;
+
+    margin-bottom: 30px;
+}
+
+.signup-title h2 {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.signup-title span {
+    width: 32px;
+    height: 1px;
+    background-color: #C9BFFF;
+}
+
+
+/* ========================================
+   회원가입 입력창
+   ======================================== */
+
+.signup-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.signup-input-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.signup-input {
+    width: 100%;
+    min-width: 0;
+    height: 52px;
+
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    padding: 0 16px;
+
+    background-color: var(--signup-input-bg);
+    color: var(--signup-muted);
+
+    border: 1px solid var(--signup-border);
+    border-radius: 12px;
+}
+
+.signup-input-row .signup-input {
+    flex: 1;
+}
+
+.signup-input:focus-within {
+    border-color: var(--signup-primary);
+}
+
+.signup-input svg {
+    flex-shrink: 0;
+}
+
+.signup-input input {
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+
+    background-color: transparent;
+    color: var(--signup-text);
+
+    border: none;
+    outline: none;
+
+    font-size: 16px;
+}
+
+.signup-input input::placeholder {
+    color: var(--signup-muted);
+}
+
+
+/* ========================================
+   이메일 인증 버튼
+   ======================================== */
+
+.signup-verify-btn {
+    width: 104px;
+    height: 52px;
+    flex-shrink: 0;
+
+    background-color: #EDE9FE;
+    color: #7054F5;
+
+    border: 1px solid #DDD6FE;
+    border-radius: 10px;
+
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+
+    transition: background-color 0.2s;
+}
+
+.signup-verify-btn:hover {
+    background-color: #DDD6FE;
+}
+
+
+/* ========================================
+   비밀번호 표시 버튼
+   ======================================== */
+
+.signup-eye-btn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+
+    background: transparent;
+    color: var(--signup-muted);
+
+    border: none;
+    cursor: pointer;
+}
+
+.signup-error {
+    color: #DC2626;
+    font-size: 13px;
+}
+
+
+/* ========================================
+   회원가입 버튼
+   ======================================== */
+
+.signup-submit-btn {
+    width: 100%;
+    height: 54px;
+
+    margin-top: 6px;
+
+    background: linear-gradient(
+        135deg,
+        #8875FF,
+        #7054F5
+    );
+
+    color: #FFFFFF;
+
+    border: none;
+    border-radius: 12px;
+
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+
+    transition: filter 0.2s;
+}
+
+.signup-submit-btn:hover {
+    filter: brightness(1.08);
+}
+
+
+/* ========================================
+   로그인 화면 이동
+   ======================================== */
+
+.signup-login {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+
+    margin-top: 20px;
+
+    font-size: 15px;
+    color: var(--signup-muted);
+}
+
+.signup-login a {
+    color: var(--signup-primary);
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.signup-login a:hover {
+    text-decoration: underline;
+}
+
+
+/* ========================================
+   소셜 로그인 구분선
+   ======================================== */
+
+.signup-divider {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+
+    margin: 32px 0 24px;
+}
+
+.signup-divider span {
+    flex: 1;
+    height: 1px;
+    background-color: var(--signup-border);
+}
+
+.signup-divider p {
+    font-size: 14px;
+    color: var(--signup-muted);
+    white-space: nowrap;
+}
+
+
+/* ========================================
+   소셜 로그인 버튼
+   ======================================== */
+
+.signup-social {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.signup-social-btn {
+    width: 100%;
+    height: 54px;
+
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+
+    border: none;
+    border-radius: 12px;
+
+    font-size: 17px;
+    font-weight: 600;
+    cursor: pointer;
+
+    transition: filter 0.2s;
+}
+
+.signup-social-btn:hover {
+    filter: brightness(0.97);
+}
+
+.signup-social-btn img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+}
+
+.signup-kakao {
+    background-color: #FEE500;
+    color: #191919;
+}
+
+.signup-naver {
+    background-color: #03C75A;
+    color: #FFFFFF;
+}
+
+.signup-google {
+    background-color: #FFFFFF;
+    color: #111827;
+    border: 1px solid #D1D5DB;
+}
+
+.signup-kakao-icon {
+    font-size: 25px;
+}
+
+.signup-naver-icon {
+    font-size: 25px;
+    font-weight: 900;
+}
+
+.signup-google-icon {
+    font-size: 25px;
+    font-weight: 700;
+    color: #4285F4;
+}
+
+
+/* ========================================
+   추후 다크모드 연결
+   ======================================== */
+
+[data-theme="dark"] .signup-page {
+    --signup-card-bg: #171F30;
+    --signup-text: #F3F4F6;
+    --signup-muted: #ADB5C5;
+    --signup-border: #374151;
+    --signup-input-bg: #111827;
+    --signup-primary: #A08CFF;
+
+    background: #0B1120;
+}
+
+[data-theme="dark"] .signup-card {
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+}
+
+[data-theme="dark"] .signup-verify-btn {
+    background-color: #292344;
+    color: #B5A5FF;
+    border-color: #504477;
+}

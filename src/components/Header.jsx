@@ -37,7 +37,11 @@ function Header() {
                     로그인
                 </button>
 
-                <button className="header-signup-btn" type="button">
+                <button
+                    className="header-signup-btn"
+                    type="button"
+                    onClick={() => navigate('/signup')}
+                >
                     회원가입
                 </button>
 

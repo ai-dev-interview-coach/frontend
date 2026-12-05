@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import '../styles/Login.css';
 import logo from '../assets/icons/logo.png';
 
@@ -90,7 +91,7 @@ function Login() {
                 {/* 회원가입 영역 */}
                 <div className="login-signup">
                     계정이 없으신가요?
-                    <a href="/signup">회원가입</a>
+                    <Link to="/signup">회원가입</Link>
                 </div>
 
                 {/* 소셜 로그인 구분선 */}
