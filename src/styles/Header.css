@@ -114,3 +114,10 @@
 .header-login .header-theme-btn:hover {
     background-color: rgba(255, 255, 255, 0.1);
 }
+/* 로그인 상태: 닉네임 표시 */
+.header-user-name {
+    color: var(--text-color);
+    font-size: 14px;
+    font-weight: 500;
+    white-space: nowrap;
+}

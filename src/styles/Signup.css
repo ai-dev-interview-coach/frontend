@@ -219,6 +219,21 @@
     font-size: 13px;
 }
 
+.signup-success {
+    color: #16A34A;
+    font-size: 13px;
+}
+
+.signup-verify-btn:disabled,
+.signup-submit-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.signup-input input:disabled {
+    cursor: not-allowed;
+}
+
 
 /* ========================================
    회원가입 버튼

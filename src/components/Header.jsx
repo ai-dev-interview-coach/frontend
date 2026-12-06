@@ -3,9 +3,16 @@ import logo from '../assets/icons/logo.png';
 
 // 변경: Link 추가
 import { useNavigate, Link } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
 
 function Header() {
     const navigate = useNavigate();
+    const { user, status, logout } = useAuth();
+
+    async function handleLogout() {
+        await logout();
+        navigate('/');
+    }
 
     return (
         <header className="header">
@@ -29,21 +36,39 @@ function Header() {
                     ☀
                 </button>
 
-                <button
-                    className="header-login-btn"
-                    type="button"
-                    onClick={() => navigate('/login')}
-                >
-                    로그인
-                </button>
+                {status === 'authenticated' ? (
+                    <>
+                        <Link to="/mypage" className="header-user-name">
+                            {user?.nickname}님
+                        </Link>
 
-                <button
-                    className="header-signup-btn"
-                    type="button"
-                    onClick={() => navigate('/signup')}
-                >
-                    회원가입
-                </button>
+                        <button
+                            className="header-login-btn"
+                            type="button"
+                            onClick={handleLogout}
+                        >
+                            로그아웃
+                        </button>
+                    </>
+                ) : status === 'guest' ? (
+                    <>
+                        <button
+                            className="header-login-btn"
+                            type="button"
+                            onClick={() => navigate('/login')}
+                        >
+                            로그인
+                        </button>
+
+                        <button
+                            className="header-signup-btn"
+                            type="button"
+                            onClick={() => navigate('/signup')}
+                        >
+                            회원가입
+                        </button>
+                    </>
+                ) : null}
 
             </div>
         </header>

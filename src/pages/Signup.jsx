@@ -1,15 +1,34 @@
-import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Mail, Lock, Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Mail, Lock, Eye, EyeOff, ShieldCheck, User } from 'lucide-react';
 
 import logo from '../assets/icons/logo.png';
 import '../styles/Signup.css';
+import { useAuth } from '../hooks/useAuth';
+import * as authApi from '../services/authApi';
+
+// 백엔드 정책과 맞춘 값 (PasswordPolicy, EmailVerificationProperties, SignupRequest)
+const RESEND_COOLDOWN_SECONDS = 60;
+const NICKNAME_MAX_LENGTH = 50;
+const PASSWORD_RULE_MESSAGE = '비밀번호는 영문·숫자·특수문자를 모두 포함한 8~20자여야 합니다.';
+
+function isValidPassword(password) {
+    return password.length >= 8
+        && password.length <= 20
+        && !/\s/.test(password)
+        && /[A-Za-z]/.test(password)
+        && /[0-9]/.test(password)
+        && /[!-/:-@[-`{-~]/.test(password);
+}
 
 function Signup() {
+    const { login, isAuthenticated } = useAuth();
+    const navigate = useNavigate();
 
     // 입력값 상태 관리
     const [email, setEmail] = useState('');
     const [verificationCode, setVerificationCode] = useState('');
+    const [nickname, setNickname] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
 
@@ -17,46 +36,121 @@ function Signup() {
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
+    // 이메일 인증 진행 상태: idle → sent → verified
+    const [emailStep, setEmailStep] = useState('idle');
+    const [emailMessage, setEmailMessage] = useState(null);   // { type: 'error' | 'success', text }
+    const [pending, setPending] = useState(null);             // 'send' | 'verify' | 'signup'
+    const [cooldown, setCooldown] = useState(0);
+    const [formError, setFormError] = useState('');
+
+    // 재발송 쿨다운 카운트다운
+    useEffect(() => {
+        if (cooldown <= 0) return undefined;
+        const timer = setTimeout(() => setCooldown(cooldown - 1), 1000);
+        return () => clearTimeout(timer);
+    }, [cooldown]);
+
+    // 인증받은 뒤 이메일을 바꾸면 다시 인증해야 한다
+    function handleEmailChange(value) {
+        setEmail(value);
+        if (emailStep !== 'idle') {
+            setEmailStep('idle');
+            setVerificationCode('');
+            setEmailMessage(null);
+        }
+    }
+
     // 이메일 인증 요청
-    function handleSendCode() {
+    async function handleSendCode() {
         if (!email.trim()) {
-            alert('이메일을 입력해주세요.');
+            setEmailMessage({ type: 'error', text: '이메일을 입력해주세요.' });
             return;
         }
 
-        // TODO: 이메일 인증번호 발송 API 연결
-        alert('이메일 인증 API 연결 예정입니다.');
+        setPending('send');
+        setEmailMessage(null);
+        try {
+            await authApi.sendEmailCode(email.trim());
+            setEmailStep('sent');
+            setCooldown(RESEND_COOLDOWN_SECONDS);
+            setEmailMessage({ type: 'success', text: '인증번호를 보냈습니다. 메일함을 확인해주세요. (5분 안에 입력)' });
+        } catch (err) {
+            setEmailMessage({ type: 'error', text: err.message });
+        } finally {
+            setPending(null);
+        }
     }
 
     // 인증번호 확인
-    function handleVerifyCode() {
-        if (!verificationCode.trim()) {
-            alert('인증번호를 입력해주세요.');
+    async function handleVerifyCode() {
+        if (!/^\d{6}$/.test(verificationCode.trim())) {
+            setEmailMessage({ type: 'error', text: '인증번호 6자리 숫자를 입력해주세요.' });
             return;
         }
 
-        // TODO: 인증번호 확인 API 연결
-        alert('인증번호 확인 API 연결 예정입니다.');
+        setPending('verify');
+        setEmailMessage(null);
+        try {
+            await authApi.verifyEmailCode(email.trim(), verificationCode.trim());
+            setEmailStep('verified');
+            setEmailMessage({ type: 'success', text: '이메일 인증이 완료되었습니다.' });
+        } catch (err) {
+            setEmailMessage({ type: 'error', text: err.message });
+        } finally {
+            setPending(null);
+        }
     }
 
-    // 회원가입 처리
-    function handleSignup(e) {
+    // 회원가입 처리: 가입 후 같은 계정으로 바로 로그인한다
+    async function handleSignup(e) {
         e.preventDefault();
+        setFormError('');
 
+        if (emailStep !== 'verified') {
+            setFormError('이메일 인증을 먼저 완료해주세요.');
+            return;
+        }
+        if (!nickname.trim()) {
+            setFormError('닉네임을 입력해주세요.');
+            return;
+        }
+        if (!isValidPassword(password)) {
+            setFormError(PASSWORD_RULE_MESSAGE);
+            return;
+        }
         if (password !== confirmPassword) {
-            alert('비밀번호가 일치하지 않습니다.');
+            setFormError('비밀번호가 일치하지 않습니다.');
             return;
         }
 
-        // TODO: 이메일 인증 여부 확인 및 회원가입 API 연결
-        alert('회원가입 API 연결 예정입니다.');
+        setPending('signup');
+        try {
+            await authApi.signup({ email: email.trim(), password, nickname: nickname.trim() });
+        } catch (err) {
+            setFormError(err.message);
+            setPending(null);
+            return;
+        }
+
+        try {
+            await login(email.trim(), password);
+            navigate('/', { replace: true });
+        } catch {
+            // 가입은 됐으니 로그인 화면에서 다시 시도하게 한다
+            navigate('/login', { replace: true });
+        }
     }
 
-    // 소셜 로그인
+    // 소셜 로그인 (처음이면 백엔드가 자동으로 가입시킨다)
     function handleSocialLogin(provider) {
-        // TODO: 소셜 로그인 API 연결
-        alert(`${provider} 로그인 연동 예정입니다.`);
+        window.location.href = authApi.socialLoginUrl(provider);
     }
+
+    if (isAuthenticated && pending !== 'signup') {
+        return <Navigate to="/" replace />;
+    }
+
+    const emailVerified = emailStep === 'verified';
 
     return (
         <main className="signup-page">
@@ -95,8 +189,9 @@ function Signup() {
                                 type="email"
                                 placeholder="이메일"
                                 aria-label="이메일"
+                                autoComplete="email"
                                 value={email}
-                                onChange={e => setEmail(e.target.value)}
+                                onChange={e => handleEmailChange(e.target.value)}
                                 required
                             />
                         </div>
@@ -105,8 +200,13 @@ function Signup() {
                             type="button"
                             className="signup-verify-btn"
                             onClick={handleSendCode}
+                            disabled={pending !== null || cooldown > 0 || emailVerified}
                         >
-                            이메일 인증
+                            {pending === 'send'
+                                ? '발송 중...'
+                                : cooldown > 0
+                                    ? `재발송 ${cooldown}s`
+                                    : emailStep === 'idle' ? '이메일 인증' : '재발송'}
                         </button>
 
                     </div>
@@ -119,12 +219,16 @@ function Signup() {
 
                             <input
                                 type="text"
-                                placeholder="인증번호"
+                                inputMode="numeric"
+                                maxLength={6}
+                                placeholder="인증번호 6자리"
                                 aria-label="인증번호"
+                                autoComplete="one-time-code"
                                 value={verificationCode}
                                 onChange={e =>
-                                    setVerificationCode(e.target.value)
+                                    setVerificationCode(e.target.value.replace(/\D/g, ''))
                                 }
+                                disabled={emailStep !== 'sent'}
                                 required
                             />
                         </div>
@@ -133,10 +237,36 @@ function Signup() {
                             type="button"
                             className="signup-verify-btn"
                             onClick={handleVerifyCode}
+                            disabled={emailStep !== 'sent' || pending !== null}
                         >
-                            확인
+                            {emailVerified ? '인증 완료' : pending === 'verify' ? '확인 중...' : '확인'}
                         </button>
 
+                    </div>
+
+                    {emailMessage && (
+                        <p
+                            className={emailMessage.type === 'error' ? 'signup-error' : 'signup-success'}
+                            role={emailMessage.type === 'error' ? 'alert' : 'status'}
+                        >
+                            {emailMessage.text}
+                        </p>
+                    )}
+
+                    {/* 닉네임 입력 */}
+                    <div className="signup-input">
+                        <User size={22} />
+
+                        <input
+                            type="text"
+                            placeholder="닉네임"
+                            aria-label="닉네임"
+                            autoComplete="nickname"
+                            maxLength={NICKNAME_MAX_LENGTH}
+                            value={nickname}
+                            onChange={e => setNickname(e.target.value)}
+                            required
+                        />
                     </div>
 
                     {/* 비밀번호 입력 */}
@@ -145,7 +275,7 @@ function Signup() {
 
                         <input
                             type={showPassword ? 'text' : 'password'}
-                            placeholder="비밀번호"
+                            placeholder="비밀번호 (영문·숫자·특수문자 8~20자)"
                             aria-label="비밀번호"
                             value={password}
                             onChange={e => setPassword(e.target.value)}
@@ -165,6 +295,10 @@ function Signup() {
                             }
                         </button>
                     </div>
+
+                    {password !== '' && !isValidPassword(password) && (
+                        <p className="signup-error">{PASSWORD_RULE_MESSAGE}</p>
+                    )}
 
                     {/* 비밀번호 확인 */}
                     <div className="signup-input">
@@ -206,12 +340,19 @@ function Signup() {
                         )
                     }
 
+                    {formError && (
+                        <p className="signup-error" role="alert">
+                            {formError}
+                        </p>
+                    )}
+
                     {/* 회원가입 버튼 */}
                     <button
                         type="submit"
                         className="signup-submit-btn"
+                        disabled={pending !== null}
                     >
-                        회원가입
+                        {pending === 'signup' ? '가입 중...' : '회원가입'}
                     </button>
 
                 </form>
@@ -235,7 +376,7 @@ function Signup() {
                     <button
                         type="button"
                         className="signup-social-btn signup-kakao"
-                        onClick={() => handleSocialLogin('카카오')}
+                        onClick={() => handleSocialLogin('kakao')}
                     >
                         <span className="signup-kakao-icon">●</span>
                         카카오로 가입하기
@@ -244,7 +385,7 @@ function Signup() {
                     <button
                         type="button"
                         className="signup-social-btn signup-naver"
-                        onClick={() => handleSocialLogin('네이버')}
+                        onClick={() => handleSocialLogin('naver')}
                     >
                         <span className="signup-naver-icon">N</span>
                         네이버로 가입하기
@@ -253,7 +394,7 @@ function Signup() {
                     <button
                         type="button"
                         className="signup-social-btn signup-google"
-                        onClick={() => handleSocialLogin('Google')}
+                        onClick={() => handleSocialLogin('google')}
                     >
                         <span className="signup-google-icon">G</span>
                         Google로 가입하기

@@ -287,3 +287,15 @@
     height: 24px;
     object-fit: contain;
 }
+/* 로그인 실패 메시지 */
+.login-error {
+    margin: 0;
+    color: #E5484D;
+    font-size: 14px;
+    text-align: center;
+}
+
+.login-submit-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}

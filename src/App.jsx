@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { AuthProvider } from './contexts/AuthProvider';
 
 import Login from './pages/Login';
 import MyPage from './pages/MyPage';
@@ -10,26 +11,28 @@ import Signup from './pages/Signup';
 
 function App() {
     return (
-        <BrowserRouter>
-            <Routes>
+        <AuthProvider>
+            <BrowserRouter>
+                <Routes>
 
-                {/* 메인 화면 */}
-                <Route path="/" element={<Home />} />
+                    {/* 메인 화면 */}
+                    <Route path="/" element={<Home />} />
 
-                {/* 로그인 화면 */}
-                <Route path="/login" element={<Login />} />
+                    {/* 로그인 화면 */}
+                    <Route path="/login" element={<Login />} />
 
-                {/* 마이페이지 */}
-                <Route path="/mypage" element={<MyPage />} />
+                    {/* 마이페이지 */}
+                    <Route path="/mypage" element={<MyPage />} />
 
-                {/* 게시판 */}
-                <Route path="/board" element={<Board />} />
+                    {/* 게시판 */}
+                    <Route path="/board" element={<Board />} />
 
-                {/* 추가: 회원가입 화면 */}
-                <Route path="/signup" element={<Signup />} />
+                    {/* 추가: 회원가입 화면 */}
+                    <Route path="/signup" element={<Signup />} />
 
-            </Routes>
-        </BrowserRouter>
+                </Routes>
+            </BrowserRouter>
+        </AuthProvider>
     );
 }
 
