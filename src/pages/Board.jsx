@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
     MessageCircle,
@@ -14,31 +14,14 @@ import {
 import Header from '../components/Header';
 import '../styles/Board.css';
 
-// 게시판 카테고리
+// 백엔드 API 주소 (.env.local의 VITE_API_BASE_URL)
+const API = import.meta.env.VITE_API_BASE_URL;
+
+// 게시판 카테고리 (type은 백엔드 BoardType 값)
 const categories = [
-    { name: '정보용', icon: FileText },
-    { name: '소통용', icon: Users },
-    { name: '건의용', icon: Lightbulb }
-];
-
-// 임시 게시글 데이터
-// 추후 백엔드 API 데이터로 교체
-const posts = [
-    { id: 1, category: '정보용', title: '신입 개발자가 알아야 할 Java 핵심 개념', author: 'user01', views: 124, date: '2026.11.30' },
-    { id: 2, category: '정보용', title: 'SQLD 공부 자료 공유합니다', author: 'user02', views: 86, date: '2026.11.30' },
-    { id: 3, category: '정보용', title: '프론트엔드 기술면접 질문 정리', author: 'user03', views: 42, date: '2026.11.30' },
-    { id: 4, category: '정보용', title: 'Spring Boot 핵심 개념 정리', author: 'user04', views: 35, date: '2026.11.29' },
-    { id: 5, category: '정보용', title: 'React 공부 방법 공유합니다', author: 'user05', views: 52, date: '2026.11.28' },
-    { id: 6, category: '정보용', title: '개발자 포트폴리오 작성 팁', author: 'user06', views: 72, date: '2026.11.28' },
-    { id: 7, category: '정보용', title: 'JavaScript 기초 문법 정리', author: 'user07', views: 24, date: '2026.11.27' },
-
-    { id: 8, category: '소통용', title: '다들 기술면접 준비 어떻게 하시나요?', author: 'user08', views: 42, date: '2026.11.30' },
-    { id: 9, category: '소통용', title: '개발 공부하시는 분들 소통해요', author: 'user09', views: 31, date: '2026.11.29' },
-    { id: 10, category: '소통용', title: '첫 프로젝트 진행 후기', author: 'user10', views: 56, date: '2026.11.28' },
-
-    { id: 11, category: '건의용', title: '면접 질문을 즐겨찾기하고 싶어요', author: 'user11', views: 22, date: '2026.11.30' },
-    { id: 12, category: '건의용', title: '면접 직무 추가 건의합니다', author: 'user12', views: 18, date: '2026.11.29' },
-    { id: 13, category: '건의용', title: '면접 결과 비교 기능이 있으면 좋겠습니다', author: 'user13', views: 15, date: '2026.11.28' }
+    { name: '정보용', type: 'INFO', icon: FileText },
+    { name: '소통용', type: 'COMMUNITY', icon: Users },
+    { name: '건의용', type: 'SUGGESTION', icon: Lightbulb }
 ];
 
 function Board() {
@@ -57,22 +40,31 @@ function Board() {
     // 한 페이지에 출력할 게시글 개수
     const postsPerPage = 3;
 
-    // 카테고리 및 검색어에 맞는 게시글 추출
-    const filteredPosts = posts.filter(post =>
-        post.category === selectedCategory &&
-        post.title.toLowerCase().includes(keyword.toLowerCase())
-    );
+    // 서버에서 받아온 게시글과 전체 페이지 수
+    const [posts, setPosts] = useState([]);
+    const [totalPages, setTotalPages] = useState(0);
 
-    // 전체 페이지 수
-    const totalPages = Math.ceil(
-        filteredPosts.length / postsPerPage
-    );
+    // 카테고리, 페이지, 검색어가 바뀔 때마다 서버에서 목록 조회
+    useEffect(() => {
+        const type = categories.find(c => c.name === selectedCategory).type;
+        const params = new URLSearchParams({
+            boardType: type,
+            page: currentPage - 1,   // 서버 페이지는 0부터 시작
+            size: postsPerPage
+        });
+        if (keyword) params.set('keyword', keyword);
 
-    // 현재 페이지의 게시글만 추출
-    const currentPosts = filteredPosts.slice(
-        (currentPage - 1) * postsPerPage,
-        currentPage * postsPerPage
-    );
+        fetch(`${API}/api/boards?${params}`)
+            .then(res => {
+                if (!res.ok) throw new Error(res.status);
+                return res.json();
+            })
+            .then(data => {
+                setPosts(data.content);
+                setTotalPages(data.totalPages);
+            })
+            .catch(console.error);
+    }, [selectedCategory, currentPage, keyword]);
 
     // 카테고리 변경
     function changeCategory(category) {
@@ -172,7 +164,7 @@ function Board() {
                             </thead>
 
                             <tbody>
-                                {currentPosts.map(post => (
+                                {posts.map(post => (
                                     <tr key={post.id}>
 
                                         <td>
@@ -187,15 +179,19 @@ function Board() {
                                             </div>
                                         </td>
 
-                                        <td>{post.author}</td>
-                                        <td>{post.views}</td>
-                                        <td>{post.date}</td>
+                                        <td>{post.nickName}</td>
+                                        <td>{post.viewCount}</td>
+                                        <td>
+                                            {post.createdAt
+                                                .substring(0, 10)
+                                                .replaceAll('-', '.')}
+                                        </td>
 
                                     </tr>
                                 ))}
 
                                 {/* 검색 결과가 없는 경우 */}
-                                {currentPosts.length === 0 && (
+                                {posts.length === 0 && (
                                     <tr>
                                         <td
                                             colSpan={4}
