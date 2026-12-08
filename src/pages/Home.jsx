@@ -1,4 +1,5 @@
 import Header from '../components/Header';
+import Footer from '../components/Footer';
 import '../styles/Home.css';
 
 function Home() {
@@ -45,9 +46,12 @@ function Home() {
 
                 </section>
 
+                <Footer />
+                
             </main>
         </>
     );
 }
+
 
 export default Home;
