@@ -1,8 +1,10 @@
-import { useState } from 'react';
+
+import { useEffect, useState, useContext } from 'react';
 import Header from '../components/Header';
 import '../styles/MyPage.css';
+import { apiRequest } from '../services/apiClient';
+import { AuthContext } from '../contexts/AuthContext';
 
-// 추가: Lucide 아이콘 라이브러리
 import {
     ClipboardList,
     Trophy,
@@ -15,126 +17,260 @@ import {
     CircleAlert
 } from 'lucide-react';
 
-// 임시 면접 기록
-// TODO: 백엔드 연동 시 실제 API 데이터로 교체
-const interviewRecords = [
-    {
-        id: 1,
-        date: '2026-11-26',
-        time: '14:30',
-        title: '프론트엔드 면접 연습',
-        category: '프론트엔드',
-        score: 82,
-        questions: [
-            {
-                text: 'React의 장점과 사용 이유는 무엇인가요?',
-                strengths: [
-                    'React의 특징을 구조적으로 잘 설명했습니다.',
-                    '실제 경험을 예시로 들어 신뢰도가 높았습니다.'
-                ],
-                improvements: [
-                    'React를 선택한 근거를 더 구체적으로 제시해보세요.',
-                    '실제 프로젝트에서의 개선 효과를 설명하면 좋습니다.'
-                ],
-                analysis: [
-                    { label: '이해도', value: 85 },
-                    { label: '논리성', value: 78 },
-                    { label: '구체성', value: 80 },
-                    { label: '전달력', value: 88 }
-                ]
-            },
-            {
-                text: '상태 관리란 무엇인가요?',
-                strengths: ['상태 관리의 기본 개념을 설명했습니다.'],
-                improvements: ['상태 관리의 사용 사례를 추가해보세요.'],
-                analysis: [
-                    { label: '이해도', value: 80 },
-                    { label: '논리성', value: 75 },
-                    { label: '구체성', value: 70 },
-                    { label: '전달력', value: 82 }
-                ]
-            },
-            {
-                text: '성능 최적화를 위해 어떤 방법을 사용해봤나요?',
-                strengths: ['성능 최적화 방법을 제시했습니다.'],
-                improvements: ['최적화 전후의 차이를 설명해보세요.'],
-                analysis: [
-                    { label: '이해도', value: 82 },
-                    { label: '논리성', value: 80 },
-                    { label: '구체성', value: 85 },
-                    { label: '전달력', value: 84 }
-                ]
-            }
-        ]
-    },
-    {
-        id: 2,
-        date: '2026-11-24',
-        time: '19:10',
-        title: 'JavaScript 심화 질문 연습',
-        category: '프론트엔드',
-        score: 76,
-        questions: []
-    },
-    {
-        id: 3,
-        date: '2026-11-21',
-        time: '16:00',
-        title: 'React 기본기 점검',
-        category: '프론트엔드',
-        score: 88,
-        questions: []
-    },
-    {
-        id: 4,
-        date: '2026-11-19',
-        time: '14:20',
-        title: '웹 성능 개선 관련 질문',
-        category: '프론트엔드',
-        score: 81,
-        questions: []
-    },
-    {
-        id: 5,
-        date: '2026-11-18',
-        time: '15:00',
-        title: 'Spring Boot 기술면접',
-        category: '백엔드',
-        score: 92,
-        questions: []
-    },
-    {
-        id: 6,
-        date: '2026-11-17',
-        time: '13:00',
-        title: '네트워크 기초 면접',
-        category: '기타',
-        score: 73,
-        questions: []
-    }
-];
+// JSON 형태의 피드백 데이터를 배열로 변환
+const parseList = (value) => {
+    if (!value) return [];
 
-// 직무 필터 목록
-const categories = [
-    '전체',
-    '프론트엔드',
-    '백엔드',
-    '기타'
-];
+    if (Array.isArray(value)) {
+        return value.map((item) =>
+            typeof item === 'string' ? item : JSON.stringify(item)
+        );
+    }
+
+    if (typeof value === 'object') {
+        return Object.values(value).map((item) =>
+            typeof item === 'string' ? item : JSON.stringify(item)
+        );
+    }
+
+    try {
+        const parsed = JSON.parse(value);
+
+        if (Array.isArray(parsed)) {
+            return parsed.map((item) =>
+                typeof item === 'string' ? item : JSON.stringify(item)
+            );
+        }
+
+        if (typeof parsed === 'object' && parsed !== null) {
+            return Object.values(parsed).map((item) =>
+                typeof item === 'string' ? item : JSON.stringify(item)
+            );
+        }
+
+        return [String(parsed)];
+    } catch {
+        return String(value)
+            .split('\n')
+            .map((item) => item.trim())
+            .filter(Boolean);
+    }
+};
+
+// 날짜와 시간 분리
+const formatDateTime = (value) => {
+    if (!value) {
+        return { date: '', time: '' };
+    }
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return { date: '', time: '' };
+    }
+
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+
+    const time = date.toLocaleTimeString('ko-KR', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+    });
+
+    return {
+        date: `${year}-${month}-${day}`,
+        time
+    };
+};
+
+// 답변 분석 데이터 변환
+const parseAnalysis = (value) => {
+    if (!value) return [];
+
+    let parsed = value;
+
+    if (typeof value === 'string') {
+        try {
+            parsed = JSON.parse(value);
+        } catch {
+            return [];
+        }
+    }
+
+    if (!parsed || typeof parsed !== 'object') {
+        return [];
+    }
+
+    const analysis = Array.isArray(parsed)
+        ? parsed
+        : Object.entries(parsed).map(([label, value]) => ({
+            label,
+            value
+        }));
+
+    return analysis
+        .map((item) => {
+            if (typeof item !== 'object' || item === null) {
+                return null;
+            }
+
+            const label =
+                item.label ??
+                item.name ??
+                item.category ??
+                item.type;
+
+            const value =
+                item.value ??
+                item.score ??
+                item.percentage;
+
+            const numericValue = Number(value);
+
+            if (
+                !label ||
+                value === undefined ||
+                !Number.isFinite(numericValue)
+            ) {
+                return null;
+            }
+
+            return {
+                label,
+                value: Math.max(0, Math.min(100, numericValue))
+            };
+        })
+        .filter(Boolean);
+};
 
 function MyPage() {
+
+    // 인증 상태
+    const { status } = useContext(AuthContext);
 
     // 현재 선택된 직무 필터
     const [selectedCategory, setSelectedCategory] = useState('전체');
 
     // 현재 펼쳐진 면접 기록
-    const [openId, setOpenId] = useState(1);
+    const [openId, setOpenId] = useState(null);
 
     // 현재 선택된 질문 번호
     const [selectedQuestion, setSelectedQuestion] = useState(0);
 
     // 현재 정렬 방식
     const [sortType, setSortType] = useState('latest');
+
+    // 백엔드 데이터
+    const [member, setMember] = useState(null);
+    const [summary, setSummary] = useState(null);
+    const [interviewRecords, setInterviewRecords] = useState([]);
+
+    // 면접 상세 데이터 캐시
+    const [detailCache, setDetailCache] = useState({});
+    const [detailLoading, setDetailLoading] = useState(false);
+
+    // 로딩 및 오류 상태
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
+
+    // 마이페이지 데이터 조회
+    useEffect(() => {
+        let isMounted = true;
+
+        // 인증 복구가 끝날 때까지 대기
+        if (status === 'loading') {
+            return () => {
+                isMounted = false;
+            };
+        }
+
+        // 로그인하지 않은 상태에서는 API 호출하지 않음
+        if (status !== 'authenticated') {
+            setLoading(false);
+            setMember(null);
+            setSummary(null);
+            setInterviewRecords([]);
+
+            return () => {
+                isMounted = false;
+            };
+        }
+
+        const fetchMyPageData = async () => {
+            try {
+                setLoading(true);
+                setError('');
+
+                const [
+                    memberData,
+                    summaryData,
+                    recordsData
+                ] = await Promise.all([
+                    apiRequest('/api/members/me'),
+                    apiRequest('/api/me/summary'),
+                    apiRequest('/api/me/interviews?page=0&size=100')
+                ]);
+
+                if (!isMounted) return;
+
+                setMember(memberData);
+                setSummary(summaryData);
+
+                // 면접 기록 목록 변환
+                const records = Array.isArray(recordsData)
+                    ? recordsData
+                    : recordsData?.content ?? [];
+
+                const mappedRecords = records.map((record) => {
+                    const dateTime = formatDateTime(
+                        record.completedAt ?? record.completeAt
+                    );
+
+                    return {
+                        id: record.interviewId,
+                        date: dateTime.date,
+                        time: dateTime.time,
+                        title: `${record.categoryName ?? '면접'} 면접 연습`,
+                        category: record.categoryName ?? '기타',
+                        score: record.totalScore,
+                        questions: []
+                    };
+                });
+
+                setInterviewRecords(mappedRecords);
+
+                // 이전에 조회한 상세 데이터 초기화
+                setDetailCache({});
+                setOpenId(null);
+
+            } catch (err) {
+                console.error('마이페이지 데이터 조회 실패:', err);
+
+                if (isMounted) {
+                    setError('마이페이지 데이터를 불러오지 못했습니다.');
+                }
+            } finally {
+                if (isMounted) {
+                    setLoading(false);
+                }
+            }
+        };
+
+        fetchMyPageData();
+
+        return () => {
+            isMounted = false;
+        };
+
+    }, [status]);
+
+    // 실제 면접 기록에 존재하는 직무 목록
+    const categories = [
+        '전체',
+        ...new Set(interviewRecords.map((record) => record.category))
+    ];
 
     // 직무별 면접 기록 필터링
     const filteredRecords = interviewRecords.filter((record) =>
@@ -145,44 +281,87 @@ function MyPage() {
     // 면접 기록 정렬
     const sortedRecords = [...filteredRecords].sort((a, b) => {
         if (sortType === 'highest') {
-            return b.score - a.score;
+            return (b.score ?? -1) - (a.score ?? -1);
         }
 
         if (sortType === 'oldest') {
-            return `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`);
+            return `${a.date}T${a.time}`.localeCompare(
+                `${b.date}T${b.time}`
+            );
         }
 
-        return `${b.date}T${b.time}`.localeCompare(`${a.date}T${a.time}`);
+        return `${b.date}T${b.time}`.localeCompare(
+            `${a.date}T${a.time}`
+        );
     });
 
     // 전체 면접 횟수
-    const totalCount = interviewRecords.length;
+    const totalCount = summary?.completedSessions ?? 0;
 
     // 평균 점수
-    const averageScore = totalCount > 0
-        ? Math.round(
-            interviewRecords.reduce(
-                (sum, record) => sum + record.score, 0
-            ) / totalCount
-        )
-        : 0;
+    const averageScore = summary?.avgTotalScore != null
+        ? Math.round(summary.avgTotalScore)
+        : null;
 
     // 최고 점수
-    const highestScore = totalCount > 0
-        ? Math.max(
-            ...interviewRecords.map((record) => record.score)
-        )
-        : 0;
+    const highestScore = summary?.highestScore ?? null;
+
+    // 면접 상세 데이터 조회
+    const fetchInterviewDetail = async (id) => {
+        if (detailCache[id]) return;
+
+        try {
+            setDetailLoading(true);
+
+            const detail = await apiRequest(
+                `/api/me/interviews/${id}`
+            );
+
+            const answers = (detail.answers ?? []).map((answer) => ({
+                id: answer.answerId,
+                text: answer.question ?? '',
+                myAnswer: answer.myAnswer ?? '',
+                modelAnswer: answer.modelAnswer ?? '',
+                score: answer.score,
+                strengths: parseList(answer.strengths),
+                improvements: parseList(answer.improvements),
+                analysis: parseAnalysis(answer.judgements)
+            }));
+
+            setDetailCache((prev) => ({
+                ...prev,
+                [id]: answers
+            }));
+
+        } catch (err) {
+            console.error('면접 상세 조회 실패:', err);
+            setError('면접 상세 데이터를 불러오지 못했습니다.');
+        } finally {
+            setDetailLoading(false);
+        }
+    };
 
     // 면접 기록 펼치기 및 접기
-    const toggleRecord = (id) => {
-        setOpenId(openId === id ? null : id);
+    const toggleRecord = async (id) => {
+        if (openId === id) {
+            setOpenId(null);
+            setSelectedQuestion(0);
+            return;
+        }
+
+        setOpenId(id);
         setSelectedQuestion(0);
+
+        await fetchInterviewDetail(id);
     };
 
     // 날짜 표시 형식 변경
     const formatDate = (date) => {
+        if (!date) return '-';
+
         const day = new Date(`${date}T00:00:00`);
+
+        if (Number.isNaN(day.getTime())) return '-';
 
         const weekdays = [
             '일', '월', '화', '수', '목', '금', '토'
@@ -221,8 +400,8 @@ function MyPage() {
                             </div>
 
                             <div className="mypage-user-info">
-                                <h2>홍길동</h2>
-                                <p>hong@example.com</p>
+                                <h2>{member?.nickname ?? '-'}</h2>
+                                <p>{member?.email ?? '-'}</p>
                             </div>
 
                         </div>
@@ -233,14 +412,15 @@ function MyPage() {
 
                             <div className="mypage-job-select">
                                 <span className="mypage-tag">
-                                    프론트엔드
+                                    {member?.interestJob ?? '미설정'}
                                 </span>
 
-                                {/* 변경: 기존 연필 문자 대신 아이콘 적용 */}
-                                {/* TODO: 관심 직무 수정 기능 연결 */}
                                 <button
                                     type="button"
                                     aria-label="관심 직무 수정"
+                                    onClick={() => {
+                                        // 관심 직무 API 구현 후 연결
+                                    }}
                                 >
                                     <Pencil size={19} aria-hidden="true" />
                                 </button>
@@ -252,7 +432,6 @@ function MyPage() {
 
                             <div className="mypage-stat">
 
-                                {/* 추가: 총 면접 연습 아이콘 */}
                                 <span className="mypage-stat-label">
                                     <ClipboardList size={20} aria-hidden="true" />
                                     총 면접 연습
@@ -263,24 +442,30 @@ function MyPage() {
 
                             <div className="mypage-stat">
 
-                                {/* 추가: 평균 점수 아이콘 */}
                                 <span className="mypage-stat-label">
                                     <Trophy size={20} aria-hidden="true" />
                                     평균 점수
                                 </span>
 
-                                <strong>{averageScore}점</strong>
+                                <strong>
+                                    {averageScore !== null
+                                        ? `${averageScore}점`
+                                        : '-'}
+                                </strong>
                             </div>
 
                             <div className="mypage-stat">
 
-                                {/* 추가: 최고 점수 아이콘 */}
                                 <span className="mypage-stat-label">
                                     <TrendingUp size={20} aria-hidden="true" />
                                     최고 점수
                                 </span>
 
-                                <strong>{highestScore}점</strong>
+                                <strong>
+                                    {highestScore !== null
+                                        ? `${highestScore}점`
+                                        : '-'}
+                                </strong>
                             </div>
 
                         </div>
@@ -299,7 +484,6 @@ function MyPage() {
 
                                 {categories.map((category) => {
 
-                                    // 직무별 기록 개수 계산
                                     const count = category === '전체'
                                         ? totalCount
                                         : interviewRecords.filter(
@@ -348,14 +532,34 @@ function MyPage() {
                         {/* 면접 기록 타임라인 */}
                         <div className="mypage-timeline">
 
-                            {sortedRecords.map((record) => {
+                            {loading && (
+                                <p className="mypage-empty">
+                                    면접 기록을 불러오는 중입니다.
+                                </p>
+                            )}
+
+                            {!loading && status !== 'authenticated' && (
+                                <p className="mypage-empty">
+                                    로그인이 필요합니다.
+                                </p>
+                            )}
+
+                            {!loading && error && (
+                                <p className="mypage-empty">
+                                    {error}
+                                </p>
+                            )}
+
+                            {!loading && !error && status === 'authenticated' && sortedRecords.map((record) => {
 
                                 // 현재 기록의 펼침 상태
                                 const isOpen = openId === record.id;
 
+                                // 현재 면접의 질문 목록
+                                const questions = detailCache[record.id] ?? [];
+
                                 // 현재 선택된 질문 데이터
-                                const question =
-                                    record.questions[selectedQuestion];
+                                const question = questions[selectedQuestion];
 
                                 return (
                                     <article
@@ -376,7 +580,7 @@ function MyPage() {
                                                 {formatDate(record.date)}
                                             </strong>
 
-                                            <span>{record.time}</span>
+                                            <span>{record.time || '-'}</span>
 
                                         </div>
 
@@ -406,11 +610,12 @@ function MyPage() {
                                                 <div className="mypage-score">
                                                     <span>총점</span>
                                                     <strong>
-                                                        {record.score}점
+                                                        {record.score != null
+                                                            ? `${record.score}점`
+                                                            : '-'}
                                                     </strong>
                                                 </div>
 
-                                                {/* 펼치기 및 접기 화살표 */}
                                                 <span className="mypage-arrow">
                                                 </span>
 
@@ -419,26 +624,31 @@ function MyPage() {
                                             {/* 기록이 펼쳐졌을 때 상세 출력 */}
                                             {isOpen && (
 
-                                                question ? (
+                                                detailLoading && !detailCache[record.id] ? (
+
+                                                    <div className="mypage-empty">
+                                                        면접 상세 데이터를 불러오는 중입니다.
+                                                    </div>
+
+                                                ) : question ? (
 
                                                     <div className="mypage-record-detail">
 
                                                         {/* 1. 질문 목록 */}
                                                         <div className="mypage-questions">
 
-                                                            {/* 추가: 질문 아이콘 */}
                                                             <h3>
                                                                 <CircleHelp size={22} aria-hidden="true" />
-                                                                질문 ({record.questions.length}개)
+                                                                질문 ({questions.length}개)
                                                             </h3>
 
                                                             <div className="mypage-question-list">
 
-                                                                {record.questions.map(
+                                                                {questions.map(
                                                                     (item, index) => (
 
                                                                         <button
-                                                                            key={index}
+                                                                            key={item.id ?? index}
                                                                             type="button"
                                                                             className={
                                                                                 selectedQuestion === index
@@ -463,7 +673,6 @@ function MyPage() {
                                                         {/* 2. AI 피드백 */}
                                                         <div className="mypage-feedback">
 
-                                                            {/* 추가: AI 피드백 아이콘 */}
                                                             <h3>
                                                                 <MessageSquare size={22} aria-hidden="true" />
                                                                 AI 피드백
@@ -471,35 +680,57 @@ function MyPage() {
 
                                                             <div className="mypage-feedback-box">
 
-                                                                {/* 변경: 잘한 점 체크 아이콘 */}
+                                                                {/* 내 답변 */}
+                                                                <h4>내 답변</h4>
+
+                                                                <p>
+                                                                    {question.myAnswer || '등록된 답변이 없습니다.'}
+                                                                </p>
+
+                                                                {/* 모범 답변 */}
+                                                                <h4>모범 답변</h4>
+
+                                                                <p>
+                                                                    {question.modelAnswer || '등록된 모범 답변이 없습니다.'}
+                                                                </p>
+
+                                                                {/* 잘한 점 */}
                                                                 <h4>
                                                                     <Check size={20} aria-hidden="true" />
                                                                     잘한 점
                                                                 </h4>
 
                                                                 <ul>
-                                                                    {question.strengths.map(
-                                                                        (item, index) => (
-                                                                            <li key={index}>
-                                                                                {item}
-                                                                            </li>
+                                                                    {question.strengths.length > 0 ? (
+                                                                        question.strengths.map(
+                                                                            (item, index) => (
+                                                                                <li key={index}>
+                                                                                    {item}
+                                                                                </li>
+                                                                            )
                                                                         )
+                                                                    ) : (
+                                                                        <li>등록된 피드백이 없습니다.</li>
                                                                     )}
                                                                 </ul>
 
-                                                                {/* 변경: 보완할 점 느낌표 아이콘 */}
+                                                                {/* 보완할 점 */}
                                                                 <h4>
                                                                     <CircleAlert size={20} aria-hidden="true" />
                                                                     보완할 점
                                                                 </h4>
 
                                                                 <ul>
-                                                                    {question.improvements.map(
-                                                                        (item, index) => (
-                                                                            <li key={index}>
-                                                                                {item}
-                                                                            </li>
+                                                                    {question.improvements.length > 0 ? (
+                                                                        question.improvements.map(
+                                                                            (item, index) => (
+                                                                                <li key={index}>
+                                                                                    {item}
+                                                                                </li>
+                                                                            )
                                                                         )
+                                                                    ) : (
+                                                                        <li>등록된 피드백이 없습니다.</li>
                                                                     )}
                                                                 </ul>
 
@@ -510,7 +741,6 @@ function MyPage() {
                                                         {/* 3. 답변 분석 */}
                                                         <div className="mypage-analysis">
 
-                                                            {/* 추가: 답변 분석 아이콘 */}
                                                             <h3>
                                                                 <ChartNoAxesColumnIncreasing
                                                                     size={22}
@@ -521,38 +751,41 @@ function MyPage() {
 
                                                             <div className="mypage-analysis-list">
 
-                                                                {question.analysis.map(
-                                                                    (item) => (
+                                                                {question.analysis.length > 0 ? (
+                                                                    question.analysis.map(
+                                                                        (item) => (
 
-                                                                        <div
-                                                                            className="mypage-analysis-item"
-                                                                            key={item.label}
-                                                                        >
+                                                                            <div
+                                                                                className="mypage-analysis-item"
+                                                                                key={item.label}
+                                                                            >
 
-                                                                            <span>
-                                                                                {item.label}
-                                                                            </span>
+                                                                                <span>
+                                                                                    {item.label}
+                                                                                </span>
 
-                                                                            {/* 그래프 배경 */}
-                                                                            <div className="mypage-progress">
+                                                                                <div className="mypage-progress">
 
-                                                                                {/* 실제 점수만큼 채우기 */}
-                                                                                <div
-                                                                                    className="mypage-progress-fill"
-                                                                                    style={{
-                                                                                        width: `${item.value}%`
-                                                                                    }}
-                                                                                ></div>
+                                                                                    <div
+                                                                                        className="mypage-progress-fill"
+                                                                                        style={{
+                                                                                            width: `${item.value}%`
+                                                                                        }}
+                                                                                    ></div>
+
+                                                                                </div>
+
+                                                                                <span>
+                                                                                    {item.value}%
+                                                                                </span>
 
                                                                             </div>
-
-                                                                            <span>
-                                                                                {item.value}%
-                                                                            </span>
-
-                                                                        </div>
-
+                                                                        )
                                                                     )
+                                                                ) : (
+                                                                    <p className="mypage-empty">
+                                                                        등록된 답변 분석 데이터가 없습니다.
+                                                                    </p>
                                                                 )}
 
                                                             </div>
@@ -578,11 +811,14 @@ function MyPage() {
                             })}
 
                             {/* 면접 기록이 없을 때 */}
-                            {sortedRecords.length === 0 && (
-                                <p className="mypage-empty">
-                                    면접 기록이 없습니다.
-                                </p>
-                            )}
+                            {!loading &&
+                                !error &&
+                                status === 'authenticated' &&
+                                sortedRecords.length === 0 && (
+                                    <p className="mypage-empty">
+                                        면접 기록이 없습니다.
+                                    </p>
+                                )}
 
                         </div>
 
