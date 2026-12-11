@@ -67,6 +67,14 @@ function Header() {
                         >
                             회원가입
                         </button>
+
+                        <button 
+                        className="header-Notice-btn"
+                        type="button"
+                        onClick={() => navigate('/Notice')}
+                        >
+                        공지사항
+                        </button>
                     </>
                 ) : null}
 

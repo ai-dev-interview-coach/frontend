@@ -8,6 +8,7 @@ import Board from './pages/Board';
 
 // 추가: 회원가입
 import Signup from './pages/Signup';
+import Notice from './pages/Notice';
 
 function App() {
     return (
@@ -29,6 +30,9 @@ function App() {
 
                     {/* 추가: 회원가입 화면 */}
                     <Route path="/signup" element={<Signup />} />
+
+                    {/* 게시판 화면 */}
+                    <Route path="/notice" element={<Notice />} />
 
                 </Routes>
             </BrowserRouter>
