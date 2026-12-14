@@ -1,12 +1,13 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthProvider';
 
+
 import Login from './pages/Login';
 import MyPage from './pages/MyPage';
 import Home from './pages/Home';
 import Board from './pages/Board';
-
-// 추가: 회원가입
+import BoardWrite from './pages/BoardWrite';
+import BoardDetail from './pages/BoardDetail';
 import Signup from './pages/Signup';
 import Notice from './pages/Notice';
 
@@ -28,7 +29,12 @@ function App() {
                     {/* 게시판 */}
                     <Route path="/board" element={<Board />} />
 
-                    {/* 추가: 회원가입 화면 */}
+                    {/* 게시판 글쓰기 */}
+                    <Route path="/board/write" element={<BoardWrite />} />
+
+                    <Route path="/board/:id" element={<BoardDetail />} />
+
+                    {/* 회원가입 화면 */}
                     <Route path="/signup" element={<Signup />} />
 
                     {/* 게시판 화면 */}
