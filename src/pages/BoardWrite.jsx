@@ -1,6 +1,7 @@
-
 import { useContext, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+
+
 
 import {
     ArrowLeft,
@@ -18,9 +19,12 @@ import {
 } from 'lucide-react';
 
 import Header from '../components/Header';
+import { apiRequest } from '../services/apiClient';
 import { AuthContext } from '../contexts/AuthContext';
 import '../styles/Board.css';
 import '../styles/BoardWrite.css';
+
+const createBoard = body => apiRequest('/api/boards', { method: 'POST', body });
 
 // ========================================
 // 1. 카테고리 데이터
@@ -50,7 +54,6 @@ function BoardWrite() {
     const fileInputRef = useRef(null);
 
     const draftKey = `intermate-draft-${user?.id}`;
-    const postKey = 'intermate-demo-posts';
 
     // ========================================
     // 3. 본문 편집 기능 (Markdown)
@@ -198,68 +201,32 @@ function BoardWrite() {
     // 추후 백엔드 API로 교체할 영역
     // ========================================
 
-    function handleSubmit(event) {
+    async function handleSubmit(event) {
+    event.preventDefault();
 
-        event.preventDefault();
-
-        if (!isAuthenticated) {
-            navigate('/login');
-            return;
-        }
-
-        if (!title.trim()) {
-            alert('제목을 입력해주세요.');
-            return;
-        }
-
-        if (!content.trim()) {
-            alert('본문을 입력해주세요.');
-            return;
-        }
-
-        const newPost = {
-            id: crypto.randomUUID(),
-            category,
-            title: title.trim(),
-            content: content.trim(),
-            authorId: user.id,
-            author: user.nickname || '사용자',
-            date: new Date().toISOString(),
-            tags: [],
-            likes: 0,
-            comments: 0
-        };
-
-        if (
-            images.length > 0 &&
-            !window.confirm(
-                '현재 이미지 업로드 API가 연결되지 않았습니다. 텍스트만 등록하시겠습니까?'
-            )
-        ) {
-            return;
-        }
-
-        try {
-
-            const savedPosts = JSON.parse(
-                localStorage.getItem(postKey) || '[]'
-            );
-
-            localStorage.setItem(
-                postKey,
-                JSON.stringify([newPost, ...savedPosts])
-            );
-
-        } catch {
-            alert('게시글을 저장하지 못했습니다.');
-            return;
-        }
-
-        localStorage.removeItem(draftKey);
-
-        alert('테스트 게시글이 등록되었습니다.');
-        navigate(`/board?category=${encodeURIComponent(category)}`);
+    if (!title.trim() || !content.trim()) {
+        alert('제목과 본문을 입력해주세요.');
+        return;
     }
+    if (images.length > 0 &&
+        !window.confirm('이미지 업로드는 아직 지원하지 않습니다. 텍스트만 등록할까요?')) {
+        return;
+    }
+
+    const boardType = { '정보용': 'INFO', '소통용': 'COMMUNITY', '건의용': 'SUGGESTION' }[category];
+
+    try {
+        const created = await createBoard({
+            boardType,
+            title: title.trim(),
+            content: content.trim()
+        });
+        localStorage.removeItem(draftKey);
+        navigate(`/board/${created.id}`);
+    } catch (error) {
+        alert(error.message);
+    }
+}
 
     // ========================================
     // 7. 로그인 여부 확인
