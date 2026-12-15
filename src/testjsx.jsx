@@ -1,16 +1,15 @@
-function InterviewStart() {
-        function startInterview() {
-            alert()
-        }
+import { useState } from "react";
 
-        return (
-            <>
-                <h1>AI 면접</h1>
-                <button onClick={startInterview}>
-                    면접 시작
-                </button>
-            </>
-        )
+function App() {
+    const [name, setName] = useState("");
+
+    return (
+        <>
+           <input onChange={(event)=> console.log(event.target.value)} />
+
+            <h1>{name}</h1>
+        </>
+    );
 }
 
-export default InterviewStart;
+export default App;
