@@ -28,11 +28,18 @@ function Board() {
 
     const navigate = useNavigate();
 
-    // 선택한 카테고리
-    const [selectedCategory, setSelectedCategory] = useState('정보용');
+    // 선택한 카테고리 (상세 화면에서 돌아올 때 주소의 category 사용)
+    const [selectedCategory, setSelectedCategory] = useState(() => {
+        const selected = new URLSearchParams(window.location.search).get('category');
+        return categories.some(c => c.name === selected) ? selected : '정보용';
+    });
 
     // 검색어
     const [keyword, setKeyword] = useState('');
+
+    // 정렬, 내 글 보기 (백엔드 구현 후 조회 조건에 연결)
+    const [sort, setSort] = useState('latest');
+    const [myPostsOnly, setMyPostsOnly] = useState(false);
 
     // 현재 페이지 번호
     const [currentPage, setCurrentPage] = useState(1);
@@ -46,6 +53,7 @@ function Board() {
 
     // 카테고리, 페이지, 검색어가 바뀔 때마다 서버에서 목록 조회
     useEffect(() => {
+        const controller = new AbortController();
         const type = categories.find(c => c.name === selectedCategory).type;
         const params = new URLSearchParams({
             boardType: type,
@@ -54,7 +62,7 @@ function Board() {
         });
         if (keyword) params.set('keyword', keyword);
 
-        fetch(`${API}/api/boards?${params}`)
+        fetch(`${API}/api/boards?${params}`, { signal: controller.signal })
             .then(res => {
                 if (!res.ok) throw new Error(res.status);
                 return res.json();
@@ -63,7 +71,12 @@ function Board() {
                 setPosts(data.content);
                 setTotalPages(data.totalPages);
             })
-            .catch(console.error);
+            .catch(err => {
+                if (err.name !== 'AbortError') console.error(err);
+            });
+
+        // 이전 요청이 늦게 도착해 화면을 덮어쓰지 않도록 취소
+        return () => controller.abort();
     }, [selectedCategory, currentPage, keyword]);
 
     // 카테고리 변경
@@ -126,6 +139,26 @@ function Board() {
                     {/* 검색창 및 글 작성 버튼 */}
                     <div className="board-toolbar">
 
+                        <div className="board-filters">
+                            <select
+                                aria-label="게시글 정렬"
+                                value={sort}
+                                onChange={e => setSort(e.target.value)}
+                            >
+                                <option value="latest">최신순</option>
+                                <option value="likes">좋아요순</option>
+                            </select>
+
+                            <label className="board-my-posts">
+                                <input
+                                    type="checkbox"
+                                    checked={myPostsOnly}
+                                    onChange={e => setMyPostsOnly(e.target.checked)}
+                                />
+                                내가 쓴 글만 보기
+                            </label>
+                        </div>
+
                         <div className="board-search">
                             <Search size={24} />
 
@@ -138,11 +171,11 @@ function Board() {
                             />
                         </div>
 
-                        {/* 추후 로그인 상태 및 글 작성 페이지 연결 */}
+                        {/* 비로그인 상태면 BoardWrite에서 로그인으로 이동 */}
                         <button
                             type="button"
                             className="board-write-btn"
-                            onClick={() => navigate('/login')}
+                            onClick={() => navigate('/board/write')}
                         >
                             <Pencil size={22} />
                             글 작성
@@ -165,7 +198,11 @@ function Board() {
 
                             <tbody>
                                 {posts.map(post => (
-                                    <tr key={post.id}>
+                                    <tr
+                                        key={post.id}
+                                        onClick={() => navigate(`/board/${post.id}`)}
+                                        style={{ cursor: 'pointer' }}
+                                    >
 
                                         <td>
                                             <div className="board-post-title">
