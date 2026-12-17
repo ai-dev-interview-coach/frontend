@@ -693,3 +693,213 @@
     color: #64748B;
     text-align: center;
 }
+
+/* ========================================= */
+/* 11. 반응형 */
+/* ========================================= */
+
+/* 태블릿: 프로필 정보와 통계를 두 줄로 */
+@media (max-width: 1100px) {
+    .mypage-profile {
+        grid-template-columns: 1fr 1fr;
+        row-gap: 20px;
+    }
+
+    .mypage-job {
+        border-right: none;
+    }
+
+    .mypage-stats {
+        grid-column: 1 / -1;
+        padding: 20px 0 0;
+        border-top: 1px solid #E2E2EB;
+    }
+
+    .mypage-record-detail {
+        grid-template-columns: 1fr 1fr;
+        row-gap: 24px;
+    }
+
+    .mypage-feedback {
+        padding-right: 0;
+        border-right: none;
+    }
+
+    .mypage-analysis {
+        grid-column: 1 / -1;
+        padding: 20px 0 0;
+        border-top: 1px solid #E2E2EB;
+    }
+}
+
+/* 모바일: 모든 영역을 한 열로 */
+@media (max-width: 700px) {
+    .mypage {
+        padding: 20px 16px 40px;
+    }
+
+    .mypage-title h1 {
+        font-size: 26px;
+    }
+
+    .mypage-title p {
+        font-size: 14px;
+    }
+
+    .mypage-profile {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 20px;
+        margin-bottom: 24px;
+    }
+
+    .mypage-user {
+        gap: 16px;
+        padding: 0 0 20px;
+        border-right: none;
+        border-bottom: 1px solid #E2E2EB;
+    }
+
+    .mypage-avatar {
+        width: 64px;
+        height: 64px;
+    }
+
+    .mypage-avatar-head {
+        top: 15px;
+        width: 20px;
+        height: 20px;
+    }
+
+    .mypage-avatar-body {
+        width: 46px;
+        height: 38px;
+    }
+
+    .mypage-user-info {
+        min-width: 0;
+    }
+
+    .mypage-user-info h2 {
+        font-size: 20px;
+    }
+
+    .mypage-job {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0;
+    }
+
+    .mypage-stats {
+        padding-top: 16px;
+    }
+
+    .mypage-stat {
+        padding: 4px 6px;
+        gap: 6px;
+    }
+
+    .mypage-stat span {
+        font-size: 12px;
+        white-space: normal;
+        text-align: center;
+    }
+
+    .mypage-stat-label {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .mypage-stat strong {
+        font-size: 22px;
+    }
+
+    .mypage-records-header {
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+
+    .mypage-records-header h2 {
+        font-size: 21px;
+    }
+
+    .mypage-filters {
+        order: 3;
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
+    }
+
+    .mypage-filter {
+        padding: 8px 16px;
+        font-size: 13px;
+    }
+
+    /* 타임라인: 날짜를 카드 위로 올리기 */
+    .mypage-timeline {
+        gap: 16px;
+    }
+
+    .mypage-timeline::before {
+        display: none;
+    }
+
+    .mypage-record {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+    }
+
+    .mypage-date {
+        flex-direction: row;
+        align-items: baseline;
+        gap: 8px;
+        padding: 0 0 0 26px;
+    }
+
+    .mypage-dot {
+        top: 2px;
+    }
+
+    .mypage-record-summary {
+        gap: 12px;
+        padding: 14px 16px;
+    }
+
+    .mypage-record-info {
+        min-width: 0;
+        gap: 8px;
+    }
+
+    .mypage-record-info h3 {
+        font-size: 17px;
+    }
+
+    .mypage-score {
+        gap: 6px;
+    }
+
+    .mypage-score strong {
+        font-size: 20px;
+    }
+
+    .mypage-record-detail {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 16px;
+    }
+
+    .mypage-questions {
+        padding: 0 0 20px;
+        border-right: none;
+        border-bottom: 1px solid #E2E2EB;
+    }
+
+    .mypage-feedback {
+        padding: 0;
+    }
+
+    .mypage-empty {
+        padding: 24px 12px;
+    }
+}

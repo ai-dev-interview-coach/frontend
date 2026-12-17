@@ -121,3 +121,78 @@
     font-weight: 500;
     white-space: nowrap;
 }
+
+/* 모바일 메뉴 열기·닫기 버튼 (데스크톱에서는 숨김) */
+.header-toggle {
+    display: none;
+    justify-content: center;
+    align-items: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 8px;
+    background-color: transparent;
+    color: var(--text-color);
+    cursor: pointer;
+}
+
+/* 태블릿·모바일: 로고와 메뉴 버튼만 보이고, 메뉴는 펼쳤을 때 아래로 표시 */
+@media (max-width: 900px) {
+    .header {
+        height: auto;
+        min-height: 64px;
+        grid-template-columns: 1fr auto;
+        row-gap: 0;
+        padding: 11px 16px;
+    }
+
+    .header-logo {
+        font-size: 20px;
+    }
+
+    .header-logo img {
+        width: 32px;
+        height: 32px;
+    }
+
+    .header-toggle {
+        display: flex;
+    }
+
+    .header-menu,
+    .header-login {
+        display: none;
+        grid-column: 1 / -1;
+    }
+
+    .header.is-open .header-menu {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0;
+        margin-top: 12px;
+        border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .header.is-open .header-menu a {
+        padding: 14px 4px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .header.is-open .header-login {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        gap: 10px;
+        padding: 14px 0 4px;
+    }
+
+    .header.is-open .header-login button:not(.header-theme-btn) {
+        flex: 1;
+    }
+
+    .header.is-open .header-user-name {
+        flex: 1;
+    }
+}
