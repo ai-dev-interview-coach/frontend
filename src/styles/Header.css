@@ -1,125 +1,210 @@
-/* 헤더 전체 영역 */
+/* 헤더 전체 영역: 스크롤해도 상단에 고정되는 반투명 바 */
 .header {
+    --header-bg: rgba(11, 17, 32, 0.78);
+    --header-text: #f7f7ff;
+    --header-muted: #a8b0c6;
+    --header-border: rgba(255, 255, 255, 0.08);
+    --header-hover: rgba(255, 255, 255, 0.06);
+    --header-active-bg: rgba(140, 84, 248, 0.16);
+    --header-accent: #b49cff;
+    --header-button: linear-gradient(115deg, #8c54f8, #5c43ed);
+
+    position: sticky;
+    top: 0;
+    z-index: 100;
     width: 100%;
-    height: 70px;
+    background-color: var(--header-bg);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border-bottom: 1px solid var(--header-border);
+}
+
+[data-theme="light"] .header {
+    --header-bg: rgba(255, 255, 255, 0.82);
+    --header-text: #17172e;
+    --header-muted: #595c76;
+    --header-border: #e1deed;
+    --header-hover: rgba(23, 23, 46, 0.05);
+    --header-active-bg: rgba(112, 68, 223, 0.1);
+    --header-accent: #7044df;
+}
+
+/* 헤더 내부 정렬: 로고 | 메뉴 | 계정 영역 */
+.header-inner {
+    max-width: 1440px;
+    height: 68px;
+    margin: 0 auto;
+    padding: 0 32px;
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    padding: 0 30px;
-    background-color: var(--background-color);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    gap: 24px;
 }
 
 /* 로고 영역 */
 .header-logo {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 10px;
-    font-size: 24px;
-    font-weight: bold;
-    color: var(--text-color);
-    cursor: pointer;
-    text-decoration: none;
     width: fit-content;
+    color: var(--header-text);
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-decoration: none;
 }
 
-/* 로고 이미지 */
 .header-logo img {
-    width: 36px;
-    height: 36px;
+    width: 34px;
+    height: 34px;
     object-fit: contain;
 }
 
-/* 메뉴 영역 */
+/* 메뉴 영역: 알약 모양 그룹 */
 .header-menu {
     display: flex;
     align-items: center;
-    gap: 32px;
+    gap: 4px;
+    padding: 4px;
+    border: 1px solid var(--header-border);
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.02);
 }
 
-/* 메뉴 개별 링크 */
-.header-menu a {
-    text-decoration: none;
-    color: var(--text-color);
-    font-size: 16px;
+.header-menu-link {
+    padding: 8px 18px;
+    border-radius: 999px;
+    color: var(--header-muted);
+    font-size: 15px;
     font-weight: 500;
-    transition: color 0.2s;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color 0.2s, background-color 0.2s;
 }
 
-/* 메뉴 마우스 효과 */
-.header-menu a:hover {
-    color: var(--primary-color);
+.header-menu-link:hover {
+    color: var(--header-text);
+    background-color: var(--header-hover);
 }
 
-/* 로그인 영역 */
-.header-login {
+/* 현재 보고 있는 페이지 메뉴 */
+.header-menu-link.is-active {
+    color: var(--header-text);
+    background-color: var(--header-active-bg);
+    font-weight: 600;
+    box-shadow: inset 0 0 0 1px rgba(180, 156, 255, 0.28);
+}
+
+/* 계정 영역 */
+.header-actions {
     display: flex;
     justify-content: flex-end;
     align-items: center;
-    gap: 16px;
+    gap: 10px;
 }
 
-/* 로그인 영역의 공통 버튼 디자인 */
-.header-login button {
-    height: 42px;
-    padding: 10px 20px;
-    border-radius: 8px;
+/* 계정 영역 공통 버튼 */
+.header-btn {
+    height: 40px;
+    padding: 0 18px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 6px;
+    border-radius: 999px;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
+    font-family: inherit;
+    text-decoration: none;
+    white-space: nowrap;
     cursor: pointer;
-    transition: 0.2s;
+    transition: background-color 0.2s, border-color 0.2s, filter 0.2s, transform 0.2s;
 }
 
-/* 로그인 버튼 */
-.header-login-btn {
+/* 로그인·로그아웃 버튼 */
+.header-btn-ghost {
+    color: var(--header-text);
     background-color: transparent;
-    color: var(--text-color);
-    border: 1px solid var(--primary-color);
+    border: 1px solid var(--header-border);
+}
+
+.header-btn-ghost:hover {
+    background-color: var(--header-hover);
+    border-color: rgba(180, 156, 255, 0.45);
 }
 
 /* 회원가입 버튼 */
-.header-signup-btn {
-    background-color: var(--primary-color);
-    color: #FFFFFF;
-    border: 1px solid var(--primary-color);
+.header-btn-primary {
+    color: #fff;
+    background: var(--header-button);
+    border: 0;
+    box-shadow: 0 6px 18px rgba(108, 67, 240, 0.35);
+}
+
+.header-btn-primary:hover {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
 }
 
 /* 테마 전환 버튼 */
-.header-login .header-theme-btn {
-    width: 42px;
-    height: 42px;
-    padding: 0;
-
-    display: flex;
+.header-theme-btn {
+    width: 40px;
+    height: 40px;
+    display: inline-flex;
     justify-content: center;
     align-items: center;
-
+    flex-shrink: 0;
+    padding: 0;
+    border: 1px solid var(--header-border);
+    border-radius: 50%;
     background-color: transparent;
-    border: 1px solid var(--primary-color);
-    color: var(--text-color);
-    font-size: 22px;
+    color: var(--header-muted);
     cursor: pointer;
-}
-/* 로그인 버튼 마우스 효과 */
-.header-login-btn:hover {
-    background-color: var(--primary-color);
+    transition: color 0.2s, background-color 0.2s;
 }
 
-/* 회원가입 버튼 마우스 효과 */
-.header-signup-btn:hover {
-    filter: brightness(1.15);
+.header-theme-btn:hover {
+    color: var(--header-accent);
+    background-color: var(--header-hover);
 }
 
-/* 테마 전환 버튼 마우스 효과 */
-.header-login .header-theme-btn:hover {
-    background-color: rgba(255, 255, 255, 0.1);
+/* 로그인 상태: 아바타와 닉네임 (마이페이지 이동) */
+.header-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 4px 14px 4px 4px;
+    border-radius: 999px;
+    color: var(--header-text);
+    text-decoration: none;
+    transition: background-color 0.2s;
 }
-/* 로그인 상태: 닉네임 표시 */
-.header-user-name {
-    color: var(--text-color);
+
+.header-user:hover {
+    background-color: var(--header-hover);
+}
+
+.header-user-avatar {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--header-button);
+    color: #fff;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 700;
+}
+
+.header-user-name {
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 600;
     white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 /* 모바일 메뉴 열기·닫기 버튼 (데스크톱에서는 숨김) */
@@ -127,24 +212,35 @@
     display: none;
     justify-content: center;
     align-items: center;
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
     padding: 0;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 8px;
+    border: 1px solid var(--header-border);
+    border-radius: 10px;
     background-color: transparent;
-    color: var(--text-color);
+    color: var(--header-text);
     cursor: pointer;
+}
+
+/* 메뉴 간격이 좁아지는 화면 */
+@media (max-width: 1100px) {
+    .header-menu-link {
+        padding: 8px 14px;
+    }
+
+    .header-btn {
+        padding: 0 14px;
+    }
 }
 
 /* 태블릿·모바일: 로고와 메뉴 버튼만 보이고, 메뉴는 펼쳤을 때 아래로 표시 */
 @media (max-width: 900px) {
-    .header {
+    .header-inner {
         height: auto;
-        min-height: 64px;
+        min-height: 60px;
         grid-template-columns: 1fr auto;
         row-gap: 0;
-        padding: 11px 16px;
+        padding: 10px 16px;
     }
 
     .header-logo {
@@ -152,16 +248,16 @@
     }
 
     .header-logo img {
-        width: 32px;
-        height: 32px;
+        width: 30px;
+        height: 30px;
     }
 
     .header-toggle {
-        display: flex;
+        display: inline-flex;
     }
 
     .header-menu,
-    .header-login {
+    .header-actions {
         display: none;
         grid-column: 1 / -1;
     }
@@ -170,29 +266,27 @@
         display: flex;
         flex-direction: column;
         align-items: stretch;
-        gap: 0;
+        gap: 2px;
         margin-top: 12px;
-        border-top: 1px solid rgba(255, 255, 255, 0.1);
+        padding: 6px;
+        border-radius: 14px;
     }
 
-    .header.is-open .header-menu a {
-        padding: 14px 4px;
-        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    .header.is-open .header-menu-link {
+        padding: 12px 14px;
+        border-radius: 10px;
     }
 
-    .header.is-open .header-login {
+    .header.is-open .header-actions {
         display: flex;
         flex-wrap: wrap;
         justify-content: flex-start;
-        gap: 10px;
-        padding: 14px 0 4px;
+        gap: 8px;
+        padding: 12px 0 6px;
     }
 
-    .header.is-open .header-login button:not(.header-theme-btn) {
-        flex: 1;
-    }
-
-    .header.is-open .header-user-name {
+    .header.is-open .header-btn,
+    .header.is-open .header-user {
         flex: 1;
     }
 }
