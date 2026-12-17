@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import Header from '../components/Header';
 import { useAuth } from '../hooks/useAuth';
-import { TIMEOUT_ANSWER, getInterview } from '../services/interviewApi';
+import { TIMEOUT_ANSWER, getInterview, retryInterview } from '../services/interviewApi';
 import '../styles/InterviewResult.css';
 
 const DIFFICULTY_LABELS = { BEGINNER: '초급', INTERMEDIATE: '중급', ADVANCED: '고급' };
@@ -157,8 +157,29 @@ function ResultGrowth({ records }) {
 function ResultContent({ session }) {
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('detail');
+    const [retrying, setRetrying] = useState(false);
+    const [retryError, setRetryError] = useState('');
     const records = toRecords(session.answers);
     const difficultyLabel = DIFFICULTY_LABELS[session.difficulty] ?? session.difficulty;
+
+    // 같은 질문으로 새 면접을 만들어 바로 진행 화면으로 간다
+    async function handleRetry() {
+        setRetrying(true);
+        setRetryError('');
+        try {
+            const retried = await retryInterview(session.sessionId);
+            navigate('/interview/progress?session=' + retried.sessionId);
+        } catch (err) {
+            setRetrying(false);
+            // 진행 중인 면접은 하나만 둘 수 있다. 설정 화면에서 이어하거나 중단할 수 있다
+            if (err.code === 'ACTIVE_SESSION_EXISTS'
+                && window.confirm('이미 진행 중인 면접이 있습니다. 면접 설정 화면에서 이어서 진행하거나 중단할 수 있어요. 이동할까요?')) {
+                navigate('/interview');
+                return;
+            }
+            setRetryError(err.message || '재면접을 시작하지 못했습니다.');
+        }
+    }
 
     return (
         <>
@@ -185,14 +206,15 @@ function ResultContent({ session }) {
                         </div>
                         <div className="result-actions">
                             <button type="button" className="result-secondary"
-                                onClick={() => navigate('/interview')}>
-                                <RotateCcw size={20} /> 재면접
+                                disabled={retrying} onClick={handleRetry}>
+                                <RotateCcw size={20} /> {retrying ? '준비 중...' : '재면접'}
                             </button>
                             <button type="button" className="result-primary"
                                 onClick={() => navigate('/mypage')}>
                                 <Bookmark size={20} /> 마이페이지로 이동
                             </button>
                         </div>
+                        {retryError && <p className="result-action-error" role="alert">{retryError}</p>}
                     </section>
 
                     <nav className="result-tabs" aria-label="면접 결과 보기">

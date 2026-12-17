@@ -56,6 +56,8 @@
 .result-primary { background: var(--result-primary); border: 1px solid var(--result-primary); color: #fff; }
 .result-actions button:hover:not(:disabled) { filter: brightness(1.12); }
 .result-actions button:disabled { opacity: .5; cursor: not-allowed; }
+.result-action-error { grid-column: 1 / -1; margin: 0; color: #ff7b8a; font-size: 14px; text-align: right; }
+[data-theme="light"] .result-action-error { color: #d23c4f; }
 
 .result-tabs { display: flex; gap: 12px; border-bottom: 1px solid var(--result-border); margin: 8px 0 20px; }
 .result-tabs button {
@@ -168,6 +170,7 @@
     .result-total { border-left: none; padding-left: 0; }
     .result-meta > span + span { padding-left: 0; border-left: none; }
     .result-actions { justify-content: flex-start; }
+    .result-action-error { text-align: left; }
     .result-tabs { gap: 0; overflow-x: auto; }
     .result-tabs button { min-width: 110px; padding: 0 8px; font-size: 13px; gap: 5px; }
     .result-detail-grid, .result-detail-grid.is-two-column { grid-template-columns: 1fr; }

@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import '../styles/MyPage.css';
 import { apiRequest } from '../services/apiClient';
+import { retryInterview } from '../services/interviewApi';
 import { AuthContext } from '../contexts/AuthContext';
 
 import {
@@ -311,6 +312,10 @@ function MyPageContent({ isPreview, status }) {
     const [error, setError] = useState('');
     const [detailError, setDetailError] = useState('');
 
+    // 재면접 요청 중인 기록 id와, 실패했을 때 그 기록 아래에 보여줄 메시지
+    const [retryingId, setRetryingId] = useState(null);
+    const [retryError, setRetryError] = useState({ id: null, message: '' });
+
     // 마이페이지 데이터 조회
     useEffect(() => {
         let isMounted = true;
@@ -477,6 +482,42 @@ function MyPageContent({ isPreview, status }) {
         setSelectedQuestion(0);
 
         await fetchInterviewDetail(id);
+    };
+
+    // 같은 질문으로 새 면접을 만들어 바로 진행 화면으로 간다
+    const handleRetry = async (record, questions) => {
+        // 시안 데이터는 서버에 면접이 없으므로 진행 화면 미리보기로 보낸다
+        if (isPreview) {
+            navigate('/interview/progress', {
+                state: {
+                    settings: {
+                        categoryName: record.category,
+                        subcategoryName: 'React',
+                        difficulty: 'intermediate',
+                        difficultyLabel: '중급',
+                        preview: true,
+                        previewQuestions: questions.map(item => item.text),
+                    },
+                },
+            });
+            return;
+        }
+
+        setRetryingId(record.id);
+        setRetryError({ id: null, message: '' });
+        try {
+            const retried = await retryInterview(record.id);
+            navigate('/interview/progress?session=' + retried.sessionId);
+        } catch (err) {
+            setRetryingId(null);
+            // 진행 중인 면접은 하나만 둘 수 있다. 설정 화면에서 이어하거나 중단할 수 있다
+            if (err.code === 'ACTIVE_SESSION_EXISTS'
+                && window.confirm('이미 진행 중인 면접이 있습니다. 면접 설정 화면에서 이어서 진행하거나 중단할 수 있어요. 이동할까요?')) {
+                navigate('/interview');
+                return;
+            }
+            setRetryError({ id: record.id, message: err.message || '재면접을 시작하지 못했습니다.' });
+        }
     };
 
     // 날짜 표시 형식 변경
@@ -752,23 +793,16 @@ function MyPageContent({ isPreview, status }) {
                                                         <GitCompare size={17} /> 기록 비교
                                                     </button>
                                                     <button className="mypage-action-primary" type="button"
-                                                        disabled={!isPreview}
-                                                        title={!isPreview ? '동일 질문 재출제 API 연동 후 사용할 수 있습니다.' : undefined}
-                                                        onClick={() => navigate('/interview/progress', {
-                                                            state: {
-                                                                settings: {
-                                                                    categoryName: record.category,
-                                                                    subcategoryName: 'React',
-                                                                    difficulty: 'intermediate',
-                                                                    difficultyLabel: '중급',
-                                                                    preview: true,
-                                                                    previewQuestions: questions.map(item => item.text),
-                                                                },
-                                                            },
-                                                        })}>
-                                                        <RotateCcw size={17} /> 재면접
+                                                        disabled={retryingId !== null}
+                                                        onClick={() => handleRetry(record, questions)}>
+                                                        <RotateCcw size={17} />
+                                                        {retryingId === record.id ? '준비 중...' : '재면접'}
                                                     </button>
-                                                    {!isPreview && <small>재면접 API 연동 예정</small>}
+                                                    {retryError.id === record.id && (
+                                                        <small className="mypage-action-error" role="alert">
+                                                            {retryError.message}
+                                                        </small>
+                                                    )}
                                                 </div>
                                             )}
 
