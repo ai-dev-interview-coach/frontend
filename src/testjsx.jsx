@@ -1,15 +1,15 @@
-import { useState } from "react";
+// import { useState } from "react";
 
-function App() {
-    const [name, setName] = useState("");
+// function App() {
+//     const [name, setName] = useState("");
 
-    return (
-        <>
-           <input onChange={(event)=> console.log(event.target.value)} />
+//     return (
+//         <>
+//            <input onChange={(event)=> console.log(event.target.value)} />
 
-            <h1>{name}</h1>
-        </>
-    );
-}
+//             <h1>{name}</h1>
+//         </>
+//     );
+// }
 
-export default App;
+// export default App;

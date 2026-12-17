@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthProvider';
 
 
+
 import Login from './pages/Login';
 import MyPage from './pages/MyPage';
 import Home from './pages/Home';
@@ -10,6 +11,9 @@ import BoardWrite from './pages/BoardWrite';
 import BoardDetail from './pages/BoardDetail';
 import Signup from './pages/Signup';
 import Notice from './pages/Notice';
+import InterviewSetup from './pages/InterviewSetup';
+import Interview from './pages/Interview';
+import InterviewResult from './pages/InterviewResult';
 
 function App() {
     return (
@@ -39,6 +43,15 @@ function App() {
 
                     {/* 게시판 화면 */}
                     <Route path="/notice" element={<Notice />} />
+
+                    {/* 면접 설정 화면 */}
+                    <Route path="/interview" element={<InterviewSetup />} />
+
+                    {/* 면접 진행 화면 */}
+                    <Route path="/interview/progress" element={<Interview />} />
+
+                    {/* 면접 결과화면 */}
+                    <Route path="/interview/result" element={<InterviewResult />} />
 
                 </Routes>
             </BrowserRouter>
