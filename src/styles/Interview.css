@@ -155,6 +155,22 @@
 .interview-finished > h1 { margin: 15px 0; }
 .interview-finished > p { margin: 12px 0; }
 .interview-finished > button { margin-top: 18px; }
+.interview-finished .interview-modal-buttons { margin-top: 22px; }
+
+.interview-follow-up-badge {
+    display: inline-block; margin-bottom: 8px; padding: 4px 10px; border-radius: 99px;
+    font-size: 13px; font-weight: 700; color: #fff; background: #8e55ef;
+}
+.interview-notice {
+    display: flex; align-items: center; gap: 8px; margin: 0 0 12px;
+    color: var(--iv-accent); font-size: 14px; font-weight: 600;
+}
+.interview-waiting {
+    display: flex; align-items: center; gap: 10px; min-height: 45px; margin-top: 12px;
+    color: var(--iv-text); font-size: 15px;
+}
+.interview-spin { animation: interview-spin 1s linear infinite; }
+@keyframes interview-spin { to { transform: rotate(360deg); } }
 @media (max-width: 760px) {
     .interview-page { padding: 20px 12px 35px; }
     .interview-card { padding: 18px 14px; }
@@ -174,4 +190,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
     .interview-wave.is-recording i { animation: none; }
+    .interview-spin { animation: none; }
 }

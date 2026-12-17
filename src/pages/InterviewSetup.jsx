@@ -1,125 +1,65 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
     Mic, BriefcaseBusiness, CodeXml, Server, ChartNoAxesColumn,
     ShieldCheck, Cloud, Smartphone, Layers, Check, Play,
-    ChevronDown, Info,
+    ChevronDown, Info, ListOrdered, TriangleAlert,
 } from 'lucide-react';
 import Header from '../components/Header';
 import { useAuth } from '../hooks/useAuth';
-import { getCategories } from '../services/interviewApi';
+import {
+    abandonInterview, getCategories, getMyInterviews, startInterview,
+} from '../services/interviewApi';
 import '../styles/InterviewSetup.css';
 
-// 임시 디자인 확인용
-// 화면 확인이 끝나면 false로 변경
-const PREVIEW_WITHOUT_LOGIN = true;
-
-// 기획서 기준 대분류 6개 / 소분류 28개
-const CATEGORY_PREVIEW = [
-    {
-        name: '프론트엔드',
-        icon: CodeXml,
-        children: ['HTML/CSS', 'JavaScript', 'React', 'HTTP', '브라우저']
-    },
-    {
-        name: '백엔드',
-        icon: Server,
-        children: ['Java', 'Spring Boot', 'REST API', 'JPA', 'SQL']
-    },
-    {
-        name: '데이터·AI',
-        icon: ChartNoAxesColumn,
-        children: ['Python', 'SQL', '통계', '머신러닝', '데이터 처리']
-    },
-    {
-        name: '정보보안',
-        icon: ShieldCheck,
-        children: ['네트워크', '암호화', '인증·인가', '웹 보안']
-    },
-    {
-        name: '클라우드·DevOps',
-        icon: Cloud,
-        children: ['Linux', 'Docker', 'CI/CD', 'AWS', 'Kubernetes']
-    },
-    {
-        name: '앱 개발',
-        icon: Smartphone,
-        children: ['Android', 'Kotlin', 'Swift', '앱 생명주기']
-    },
+// 상위 카테고리 이름으로 아이콘을 고른다. 공백·가운뎃점·'및' 등은 무시하고 비교한다
+const CATEGORY_ICONS = [
+    { names: ['프론트엔드'], icon: CodeXml },
+    { names: ['백엔드'], icon: Server },
+    { names: ['데이터ai', '데이터및ai'], icon: ChartNoAxesColumn },
+    { names: ['정보보안'], icon: ShieldCheck },
+    { names: ['클라우드devops'], icon: Cloud },
+    { names: ['앱개발'], icon: Smartphone },
 ];
 
-const difficulties = [
-    { value: 'beginner', label: '초급', level: 1 },
-    { value: 'intermediate', label: '중급', level: 2 },
-    { value: 'advanced', label: '고급', level: 3 },
-];
+const normalizeName = name =>
+    String(name ?? '').replace(/[\s·/ㆍ-]/g, '').toLowerCase();
 
-// 서버 카테고리 응답 데이터 변환
-function normalizeCategories(data) {
-    const list = Array.isArray(data)
-        ? data
-        : data?.categories ?? data?.content;
-
-    if (!Array.isArray(list)) {
-        throw new Error('카테고리 응답 형식을 확인해주세요.');
-    }
-
-    const normalizeName = name =>
-        String(name ?? '')
-            .replace(/[\s·/ㆍ-]/g, '')
-            .toLowerCase();
-
-    const names = new Map(
-        CATEGORY_PREVIEW.map(item => [
-            normalizeName(item.name),
-            item
-        ])
-    );
-
-    const normalized = list.map(item => {
-        const name = item.name ?? item.categoryName;
-        const known = names.get(normalizeName(name));
-
-        const children =
-            item.children ??
-            item.subCategories ??
-            item.childCategories ??
-            [];
-
-        return {
-            id: item.id ?? item.categoryId,
-            name,
-            icon: known?.icon ?? BriefcaseBusiness,
-
-            children: Array.isArray(children)
-                ? children.map(child => ({
-                    id: child.id ?? child.categoryId,
-                    name: child.name ?? child.categoryName,
-                })).filter(child => child.id != null && child.name)
-                : [],
-        };
-    }).filter(item =>
-        item.id != null &&
-        item.name &&
-        item.children.length > 0
-    );
-
-    if (!normalized.length) {
-        throw new Error('등록된 면접 분야를 확인해주세요.');
-    }
-
-    return normalized;
+function iconFor(name) {
+    const key = normalizeName(name);
+    return CATEGORY_ICONS.find(item => item.names.includes(key))?.icon ?? BriefcaseBusiness;
 }
 
-// 화면 확인용 카테고리 생성
-function createPreviewCategories() {
-    return CATEGORY_PREVIEW.map((category, i) => ({
-        ...category,
-        id: 'preview-' + i,
+const difficulties = [
+    { value: 'BEGINNER', label: '초급', level: 1 },
+    { value: 'INTERMEDIATE', label: '중급', level: 2 },
+    { value: 'ADVANCED', label: '고급', level: 3 },
+];
 
-        children: category.children.map((name, j) => ({
-            id: 'preview-' + i + '-' + j,
-            name,
+const ALL_SUBCATEGORIES = 'all';
+const MAX_QUESTION_COUNT = 10;
+const DEFAULT_QUESTION_COUNT = 5;
+
+// 난이도별 출제 가능한 질문 수. questionCounts를 주지 않는 이전 서버면 제한하지 않는다 (부족하면 시작 시 409)
+function countOf(category, difficulty) {
+    if (!category) return 0;
+    if (!category.questionCounts) return MAX_QUESTION_COUNT;
+    return category.questionCounts[difficulty] ?? 0;
+}
+
+// 서버 카테고리 응답(트리)을 화면용으로 바꾼다. 하위 카테고리는 한 단계만 보여준다
+function normalizeCategories(data) {
+    if (!Array.isArray(data)) throw new Error('카테고리 응답 형식을 확인해주세요.');
+
+    return data.map(item => ({
+        id: item.id,
+        name: item.name,
+        icon: iconFor(item.name),
+        questionCounts: item.questionCounts ?? null,
+        children: (item.children ?? []).map(child => ({
+            id: child.id,
+            name: child.name,
+            questionCounts: child.questionCounts ?? null,
         })),
     }));
 }
@@ -131,53 +71,33 @@ function InterviewSetup() {
 
     const [categories, setCategories] = useState([]);
     const [categoryId, setCategoryId] = useState('');
-    const [subcategoryId, setSubcategoryId] = useState('');
+    const [subcategoryId, setSubcategoryId] = useState(ALL_SUBCATEGORIES);
     const [difficulty, setDifficulty] = useState('');
+    const [questionCount, setQuestionCount] = useState(DEFAULT_QUESTION_COUNT);
+    const [activeInterview, setActiveInterview] = useState(null);
     const [loading, setLoading] = useState(true);
-    const [preview, setPreview] = useState(false);
+    const [starting, setStarting] = useState(false);
     const [error, setError] = useState('');
+    const [loadError, setLoadError] = useState('');
     const [retryCount, setRetryCount] = useState(0);
 
-    // 서버 카테고리 조회
+    // 진행 중인 면접은 하나만 둘 수 있으므로, 있으면 이어하기·중단을 먼저 안내한다
+    const loadActiveInterview = useCallback(() =>
+        getMyInterviews({ status: 'IN_PROGRESS', size: 1 })
+            .then(page => setActiveInterview(page.content?.[0] ?? null)), []);
+
     useEffect(() => {
-
-        if (status === 'loading') return;
-
-        if (
-            !PREVIEW_WITHOUT_LOGIN &&
-            status !== 'authenticated'
-        ) return;
-
+        if (status !== 'authenticated') return;
         let active = true;
 
-        const request = status === 'authenticated'
-            ? getCategories().then(data => ({
-                categories: normalizeCategories(data),
-                preview: false,
-            }))
-            : Promise.resolve({
-                categories: createPreviewCategories(),
-                preview: true,
-            });
-
-        request
-            .then(result => {
+        Promise.all([getCategories(), loadActiveInterview()])
+            .then(([data]) => {
                 if (!active) return;
-
-                setCategories(result.categories);
-                setPreview(result.preview);
-                setError('');
+                setCategories(normalizeCategories(data));
+                setLoadError('');
             })
             .catch(err => {
-                if (!active) return;
-
-                setCategories(createPreviewCategories());
-                setPreview(true);
-
-                setError(
-                    err.message ||
-                    '카테고리를 불러오지 못했습니다.'
-                );
+                if (active) setLoadError(err.message || '면접 분야를 불러오지 못했습니다.');
             })
             .finally(() => {
                 if (active) setLoading(false);
@@ -186,84 +106,72 @@ function InterviewSetup() {
         return () => {
             active = false;
         };
+    }, [status, retryCount, loadActiveInterview]);
 
-    }, [status, retryCount]);
-
-    // 선택한 대분류
-    const selectedCategory = categories.find(
-        item => String(item.id) === categoryId
-    );
-
-    // 선택한 대분류의 소분류
+    const selectedCategory = categories.find(item => String(item.id) === categoryId);
     const subcategories = selectedCategory?.children ?? [];
+    const selectedSubcategory = subcategories.find(item => String(item.id) === subcategoryId);
+    // 세부 분야를 '전체'로 두면 상위 카테고리로 출제한다 (하위 카테고리 질문 포함)
+    const scope = selectedSubcategory ?? selectedCategory;
+    const selectedDifficulty = difficulties.find(item => item.value === difficulty);
 
-    const selectedSubcategory = subcategories.find(
-        item => String(item.id) === subcategoryId
-    );
+    const availableCount = scope && selectedDifficulty
+        ? countOf(scope, selectedDifficulty.value)
+        : 0;
+    const maxCount = Math.min(MAX_QUESTION_COUNT, availableCount);
+    const effectiveCount = Math.min(questionCount, maxCount);
 
-    // 선택한 난이도
-    const selectedDifficulty = difficulties.find(
-        item => item.value === difficulty
-    );
+    const canStart = Boolean(scope && selectedDifficulty && effectiveCount > 0 && !starting && !activeInterview);
 
-    // 면접 시작 가능 여부 확인
-    const canStart = Boolean(
-        selectedCategory &&
-        selectedSubcategory &&
-        selectedDifficulty &&
-        !loading
-    );
-
-    // 대분류 변경 시 소분류 초기화
     function handleCategoryChange(id) {
         setCategoryId(String(id));
-        setSubcategoryId('');
+        setSubcategoryId(ALL_SUBCATEGORIES);
+        setError('');
     }
 
-    // 카테고리 다시 조회
     function handleRetry() {
         setLoading(true);
-        setCategoryId('');
-        setSubcategoryId('');
         setRetryCount(count => count + 1);
     }
 
-    // 면접 설정값을 다음 페이지에 전달
-    function handleStart(e) {
+    async function handleStart(e) {
         e.preventDefault();
-
         if (!canStart) return;
 
-        navigate('/interview/progress', {
-            state: {
-                settings: {
-                    parentCategoryId: preview
-                        ? null
-                        : selectedCategory.id,
-
-                    categoryId: preview
-                        ? null
-                        : selectedSubcategory.id,
-
-                    categoryName: selectedCategory.name,
-                    subcategoryName: selectedSubcategory.name,
-                    difficulty: selectedDifficulty.value,
-                    difficultyLabel: selectedDifficulty.label,
-                    preview,
-                },
-            },
-        });
+        setStarting(true);
+        setError('');
+        try {
+            const session = await startInterview({
+                categoryId: scope.id,
+                difficulty: selectedDifficulty.value,
+                questionCount: effectiveCount,
+            });
+            navigate('/interview/progress?session=' + session.sessionId);
+        } catch (err) {
+            setError(err.message || '면접을 시작하지 못했습니다.');
+            if (err.code === 'ACTIVE_SESSION_EXISTS') loadActiveInterview().catch(() => {});
+            setStarting(false);
+        }
     }
 
-    // 로그인 확인
-    if (!PREVIEW_WITHOUT_LOGIN && status === 'guest') {
-        return (
-            <Navigate
-                to="/login"
-                state={{ from: location }}
-                replace
-            />
-        );
+    function handleResume() {
+        navigate('/interview/progress?session=' + activeInterview.sessionId);
+    }
+
+    async function handleAbandonActive() {
+        if (!window.confirm('진행 중인 면접을 중단할까요? 중단한 면접은 이어서 진행할 수 없습니다.')) return;
+        setError('');
+        try {
+            await abandonInterview(activeInterview.sessionId);
+        } catch (err) {
+            // 이미 완료·중단된 면접이면 목록을 다시 확인하면 된다
+            if (err.code !== 'SESSION_NOT_IN_PROGRESS') setError(err.message);
+        }
+        loadActiveInterview().catch(err => setError(err.message));
+    }
+
+    if (status === 'guest') {
+        return <Navigate to="/login" state={{ from: location }} replace />;
     }
 
     return (
@@ -287,66 +195,50 @@ function InterviewSetup() {
                 </div>
 
                 {/* 면접 진행 단계 */}
-                <div
-                    className="interview-setup-steps"
-                    aria-label="면접 진행 단계"
-                >
-                    {['면접 설정', '면접 진행', '결과 확인'].map(
-                        (step, i) => (
-                            <div
-                                key={step}
-                                className={
-                                    'interview-setup-step' +
-                                    (i === 0 ? ' is-current' : '')
-                                }
-                                aria-current={
-                                    i === 0 ? 'step' : undefined
-                                }
-                            >
-                                <span>{i + 1}</span>
-                                <p>{step}</p>
-                            </div>
-                        )
-                    )}
+                <div className="interview-setup-steps" aria-label="면접 진행 단계">
+                    {['면접 설정', '면접 진행', '결과 확인'].map((step, i) => (
+                        <div
+                            key={step}
+                            className={'interview-setup-step' + (i === 0 ? ' is-current' : '')}
+                            aria-current={i === 0 ? 'step' : undefined}
+                        >
+                            <span>{i + 1}</span>
+                            <p>{step}</p>
+                        </div>
+                    ))}
                 </div>
 
                 {/* 면접 설정 카드 */}
-                <form
-                    className="interview-setup-card"
-                    onSubmit={handleStart}
-                >
+                <form className="interview-setup-card" onSubmit={handleStart}>
 
                     {status === 'loading' || loading ? (
 
-                        <p
-                            className="interview-setup-status"
-                            role="status"
-                        >
+                        <p className="interview-setup-status" role="status">
                             면접 분야를 불러오는 중입니다...
                         </p>
+
+                    ) : loadError ? (
+
+                        <div className="interview-setup-message is-error" role="alert">
+                            <Info size={18} />
+                            <span>면접 분야를 불러오지 못했습니다: {loadError}</span>
+                            <button type="button" onClick={handleRetry}>다시 시도</button>
+                        </div>
 
                     ) : (
                         <>
 
-                            {/* 서버 연결 오류 안내 */}
-                            {preview && error && (
-                                <div
-                                    className="interview-setup-message"
-                                    role="status"
-                                >
-                                    <Info size={18} />
-
+                            {/* 진행 중인 면접 안내 */}
+                            {activeInterview && (
+                                <div className="interview-setup-message is-warning" role="status">
+                                    <TriangleAlert size={18} />
                                     <span>
-                                        서버 카테고리 조회 실패: {error}
-                                        화면 확인용 데이터입니다.
+                                        진행 중인 면접이 있습니다
+                                        ({activeInterview.category?.name} · {activeInterview.answeredCount}/{activeInterview.totalQuestions}).
+                                        이어서 진행하거나 중단한 뒤 새로 시작할 수 있습니다.
                                     </span>
-
-                                    <button
-                                        type="button"
-                                        onClick={handleRetry}
-                                    >
-                                        다시 시도
-                                    </button>
+                                    <button type="button" onClick={handleResume}>이어하기</button>
+                                    <button type="button" onClick={handleAbandonActive}>중단</button>
                                 </div>
                             )}
 
@@ -362,24 +254,15 @@ function InterviewSetup() {
 
                                     {categories.map(item => {
                                         const Icon = item.icon;
-
-                                        const selected =
-                                            String(item.id) === categoryId;
+                                        const selected = String(item.id) === categoryId;
 
                                         return (
                                             <button
                                                 key={item.id}
                                                 type="button"
-                                                className={
-                                                    'interview-setup-option' +
-                                                    (selected
-                                                        ? ' is-selected'
-                                                        : '')
-                                                }
+                                                className={'interview-setup-option' + (selected ? ' is-selected' : '')}
                                                 aria-pressed={selected}
-                                                onClick={() =>
-                                                    handleCategoryChange(item.id)
-                                                }
+                                                onClick={() => handleCategoryChange(item.id)}
                                             >
                                                 <Icon size={26} />
 
@@ -409,42 +292,30 @@ function InterviewSetup() {
 
                                     <select
                                         id="interview-subcategory"
-                                        value={subcategoryId}
+                                        value={selectedCategory ? subcategoryId : ''}
                                         disabled={!selectedCategory}
-                                        onChange={e =>
-                                            setSubcategoryId(e.target.value)
-                                        }
+                                        onChange={e => setSubcategoryId(e.target.value)}
                                     >
-                                        <option value="">
-                                            {selectedCategory
-                                                ? '세부 분야를 선택하세요'
-                                                : '직무를 먼저 선택하세요'}
-                                        </option>
+                                        {selectedCategory ? (
+                                            <option value={ALL_SUBCATEGORIES}>전체 (모든 세부 분야)</option>
+                                        ) : (
+                                            <option value="">직무를 먼저 선택하세요</option>
+                                        )}
 
                                         {subcategories.map(item => (
-                                            <option
-                                                key={item.id}
-                                                value={String(item.id)}
-                                            >
+                                            <option key={item.id} value={String(item.id)}>
                                                 {item.name}
                                             </option>
                                         ))}
                                     </select>
 
-                                    <ChevronDown
-                                        size={19}
-                                        aria-hidden="true"
-                                    />
+                                    <ChevronDown size={19} aria-hidden="true" />
 
                                 </div>
                             </div>
 
                             {/* 난이도 선택 */}
-                            <div
-                                className="interview-setup-row"
-                                role="group"
-                                aria-label="난이도 선택"
-                            >
+                            <div className="interview-setup-row" role="group" aria-label="난이도 선택">
 
                                 <span className="interview-setup-row-label">
                                     <ChartNoAxesColumn size={25} />
@@ -454,43 +325,31 @@ function InterviewSetup() {
                                 <div className="interview-setup-difficulties">
 
                                     {difficulties.map(item => {
-
-                                        const selected =
-                                            item.value === difficulty;
+                                        const selected = item.value === difficulty;
+                                        const count = countOf(scope, item.value);
 
                                         return (
                                             <button
                                                 key={item.value}
                                                 type="button"
-                                                className={
-                                                    'interview-setup-option' +
-                                                    (selected
-                                                        ? ' is-selected'
-                                                        : '')
-                                                }
+                                                className={'interview-setup-option' + (selected ? ' is-selected' : '')}
                                                 aria-pressed={selected}
-                                                onClick={() =>
-                                                    setDifficulty(item.value)
-                                                }
+                                                disabled={Boolean(scope) && count === 0}
+                                                title={scope && count === 0 ? '이 분야에는 아직 출제할 질문이 없습니다.' : undefined}
+                                                onClick={() => setDifficulty(item.value)}
                                             >
 
-                                                <span
-                                                    className="interview-setup-bars"
-                                                    aria-hidden="true"
-                                                >
+                                                <span className="interview-setup-bars" aria-hidden="true">
                                                     {[1, 2, 3].map(bar => (
-                                                        <i
-                                                            key={bar}
-                                                            className={
-                                                                bar <= item.level
-                                                                    ? 'filled'
-                                                                    : ''
-                                                            }
-                                                        />
+                                                        <i key={bar} className={bar <= item.level ? 'filled' : ''} />
                                                     ))}
                                                 </span>
 
                                                 <span>{item.label}</span>
+
+                                                {scope?.questionCounts && (
+                                                    <span className="interview-setup-count">{count}문항</span>
+                                                )}
 
                                                 {selected && (
                                                     <span className="interview-setup-check">
@@ -505,17 +364,49 @@ function InterviewSetup() {
                                 </div>
                             </div>
 
+                            {/* 질문 수 선택 */}
+                            <div className="interview-setup-row">
+
+                                <label htmlFor="interview-question-count">
+                                    <ListOrdered size={25} />
+                                    질문 수
+                                </label>
+
+                                <div className="interview-setup-select">
+                                    <select
+                                        id="interview-question-count"
+                                        value={maxCount > 0 ? effectiveCount : ''}
+                                        disabled={maxCount === 0}
+                                        onChange={e => setQuestionCount(Number(e.target.value))}
+                                    >
+                                        {maxCount === 0 ? (
+                                            <option value="">
+                                                {scope && selectedDifficulty
+                                                    ? '출제할 질문이 없습니다'
+                                                    : '분야와 난이도를 먼저 선택하세요'}
+                                            </option>
+                                        ) : (
+                                            Array.from({ length: maxCount }, (_, i) => i + 1).map(n => (
+                                                <option key={n} value={n}>{n}개 (꼬리 질문 제외)</option>
+                                            ))
+                                        )}
+                                    </select>
+
+                                    <ChevronDown size={19} aria-hidden="true" />
+                                </div>
+                            </div>
+
+                            {error && (
+                                <div className="interview-setup-message is-error" role="alert">
+                                    <Info size={18} />
+                                    <span>{error}</span>
+                                </div>
+                            )}
+
                             {/* 면접 시작 버튼 */}
-                            <button
-                                className="interview-setup-start"
-                                type="submit"
-                                disabled={!canStart}
-                            >
-                                <Play
-                                    size={23}
-                                    fill="currentColor"
-                                />
-                                AI 면접 시작하기
+                            <button className="interview-setup-start" type="submit" disabled={!canStart}>
+                                <Play size={23} fill="currentColor" />
+                                {starting ? '면접을 준비하는 중...' : 'AI 면접 시작하기'}
                             </button>
 
                         </>

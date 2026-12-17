@@ -1,29 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
     Timer, FileText, Mic, Square, Trash2, ChevronLeft,
-    Send, Info, TriangleAlert, X, CheckCircle, ArrowRight,
+    Send, Info, TriangleAlert, X, CheckCircle, LoaderCircle, RotateCcw,
 } from 'lucide-react';
 import Header from '../components/Header';
 import { useAuth } from '../hooks/useAuth';
 import { useRecorder } from '../hooks/useRecorder';
+import {
+    TIMEOUT_ANSWER, abandonInterview, completeInterview, getAnswerGrading, getInterview, submitAnswer,
+} from '../services/interviewApi';
 import '../styles/Interview.css';
 
-// 임시 테스트 설정. 실제 제한시간과 질문 수는 서버 명세에 맞춰 적용한다.
+// 질문당 제한시간. 시간이 지나면 입력한 답변을 자동 제출한다
 const QUESTION_SECONDS = 180;
 const MAX_ANSWER_LENGTH = 1000;
+const POLL_INTERVAL_MS = 2000;
+const POLL_TIMEOUT_MS = 3 * 60 * 1000;
 
-// 화면/기능 테스트용 질문. 실제 DB 질문이나 AI 채점 결과가 아니다.
-function makePreviewQuestions(settings) {
-    const topic = settings.subcategoryName;
-    return [
-        topic + '의 핵심 개념을 설명해주세요.',
-        topic + '의 주요 특징과 동작 방식을 설명해주세요.',
-        topic + '을(를) 사용하는 실제 사례를 설명해주세요.',
-        topic + '을(를) 활용할 때 발생할 수 있는 문제와 해결 방법은 무엇인가요?',
-        topic + '을(를) 사용할 때 주의해야 할 점을 설명해주세요.',
-    ].map((text, i) => ({ id: i + 1, text }));
-}
+const DIFFICULTY_LABELS = { BEGINNER: '초급', INTERMEDIATE: '중급', ADVANCED: '고급' };
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function formatTime(seconds) {
     const minutes = Math.floor(seconds / 60);
@@ -31,8 +28,15 @@ function formatTime(seconds) {
     return String(minutes).padStart(2, '0') + ':' + String(remainder).padStart(2, '0');
 }
 
+// 출제 순서대로 아직 끝나지 않은 첫 답변이 지금 차례다.
+// 꼬리 질문이 나올 수 없는 답변은 채점 중이어도 기다리지 않고 건너뛴다 (면접을 끝낸 뒤 서버가 마저 채점)
+function findCurrentAnswer(session) {
+    return session.answers.find(answer =>
+        answer.status !== 'COMPLETED' && !(answer.status === 'GRADING' && !answer.followUpPossible));
+}
+
 // 면접 중단 확인 팝업
-function AbortModal({ onClose, onConfirm }) {
+function AbortModal({ onClose, onConfirm, aborting }) {
     const closeRef = useRef(null);
 
     useEffect(() => {
@@ -52,32 +56,56 @@ function AbortModal({ onClose, onConfirm }) {
                     type="button" aria-label="닫기" onClick={onClose}><X size={24} /></button>
                 <span className="interview-modal-icon"><TriangleAlert size={34} /></span>
                 <h2 id="interview-abort-title">면접을 중단하시겠어요?</h2>
-                <p>지금 나가면 현재까지의 답변은 저장되지 않으며,<br />
+                <p>중단한 면접은 이어서 진행할 수 없고 결과도 만들어지지 않습니다.<br />
                     처음부터 다시 진행해야 합니다.</p>
                 <div className="interview-modal-buttons">
                     <button type="button" className="interview-secondary" onClick={onClose}>계속 진행하기</button>
-                    <button type="button" className="interview-primary" onClick={onConfirm}>면접 중단</button>
+                    <button type="button" className="interview-primary" disabled={aborting}
+                        onClick={onConfirm}>면접 중단</button>
                 </div>
             </section>
         </div>
     );
 }
 
-function InterviewSession({ settings }) {
+// 질문 화면이 아닌 상태(불러오는 중, 마무리 중, 리포트 생성 중, 오류) 안내
+function StatusPanel({ icon, title, children }) {
+    return (
+        <>
+            <Header />
+            <main className="interview-page">
+                <section className="interview-finished" role="status">
+                    {icon}
+                    <h1>{title}</h1>
+                    {children}
+                </section>
+            </main>
+        </>
+    );
+}
+
+function InterviewSession({ sessionId }) {
     const navigate = useNavigate();
-    const [questions] = useState(() => makePreviewQuestions(settings));
-    const [questionIndex, setQuestionIndex] = useState(0);
-    const [reviewIndex, setReviewIndex] = useState(null);
-    const [submittedAnswers, setSubmittedAnswers] = useState([]);
+    const [session, setSession] = useState(null);
+    // loading | answering | waiting(꼬리 질문 여부 채점 대기) | completing | report(면접 종료 후 남은 채점) | error
+    const [phase, setPhase] = useState('loading');
+    const [error, setError] = useState('');
+    const [notice, setNotice] = useState('');
     const [answer, setAnswer] = useState('');
     const [mode, setMode] = useState('voice');
-    const [remaining, setRemaining] = useState(QUESTION_SECONDS);
+    const [deadline, setDeadline] = useState(0);
+    const [waitingSince, setWaitingSince] = useState(0);
+    const [now, setNow] = useState(() => Date.now());
+    const [reviewIndex, setReviewIndex] = useState(null);
     const [abortOpen, setAbortOpen] = useState(false);
-    const [finished, setFinished] = useState(false);
+    const [aborting, setAborting] = useState(false);
     const [submitting, setSubmitting] = useState(false);
+    const [regrading, setRegrading] = useState(false);
     const answerRef = useRef('');
-    const deadlineRef = useRef(0);
+    const preparedAnswerId = useRef(null);
+    const timedOutAnswerId = useRef(null);
     const submitLock = useRef(false);
+    const submitRef = useRef(null);
     const abortButtonRef = useRef(null);
 
     const {
@@ -85,74 +113,258 @@ function InterviewSession({ settings }) {
         startRecording, stopRecording, cancelRecording,
     } = useRecorder();
 
-    const isReview = reviewIndex !== null;
-    const displayIndex = isReview ? reviewIndex : questionIndex;
-    const question = questions[displayIndex];
-    const displayedAnswer = isReview
-        ? submittedAnswers[displayIndex]?.answer ?? ''
-        : answer;
+    const current = session && (phase === 'answering' || phase === 'waiting')
+        ? findCurrentAnswer(session)
+        : null;
 
-    // 답변창과 타이머가 항상 같은 최신 답변을 사용하도록 저장
     const updateAnswer = useCallback(text => {
         const next = text.slice(0, MAX_ANSWER_LENGTH);
         answerRef.current = next;
         setAnswer(next);
     }, []);
 
-    // 인식된 문장을 현재 입력창 뒤에 추가한다.
+    // 인식된 문장을 현재 입력창 뒤에 추가한다
     const appendTranscript = useCallback(text => {
         if (submitLock.current) return;
         const previous = answerRef.current;
         updateAnswer(previous + (previous ? ' ' : '') + text.trim());
     }, [updateAnswer]);
 
-    // 수동 제출과 시간 초과 자동 제출에서 동일하게 호출
-    const submitAnswer = useCallback(reason => {
-        if (submitLock.current || finished) return;
-        submitLock.current = true;
-        setSubmitting(true);
-        cancelRecording();
+    const finish = useCallback(async apply => {
+        setPhase('completing');
+        try {
+            apply(await completeInterview(sessionId));
+        } catch (err) {
+            // 그사이 꼬리 질문이 생겼거나 채점이 남았으면 최신 상태로 다시 진행한다
+            if (err.code === 'GRADING_NOT_FINISHED') {
+                apply(await getInterview(sessionId));
+                return;
+            }
+            setError(err.message);
+            setPhase('error');
+        }
+    }, [sessionId]);
 
-        const record = {
-            questionId: questions[questionIndex].id,
-            question: questions[questionIndex].text,
-            answer: answerRef.current.trim(),
-            reason,
-        };
+    // 서버 상태로 다음 화면을 정한다
+    const apply = useCallback(function applySession(next) {
+        setSession(next);
 
-        setSubmittedAnswers(previous => [...previous, record]);
-        setReviewIndex(null);
-        setAbortOpen(false);
-
-        if (questionIndex === questions.length - 1) {
-            setFinished(true);
+        if (next.status === 'COMPLETED') {
+            navigate('/interview/result?session=' + next.sessionId, { replace: true });
+            return;
+        }
+        if (next.status === 'GRADING') {
+            setPhase('report');
+            return;
+        }
+        if (next.status !== 'IN_PROGRESS') {
+            setError('중단된 면접이라 이어서 진행할 수 없습니다.');
+            setPhase('error');
             return;
         }
 
-        updateAnswer('');
-        setRemaining(QUESTION_SECONDS);
-        setQuestionIndex(previous => previous + 1);
-        setSubmitting(false);
-    }, [cancelRecording, finished, questionIndex, questions, updateAnswer]);
+        const target = findCurrentAnswer(next);
+        if (!target) {
+            finish(applySession).catch(err => {
+                setError(err.message);
+                setPhase('error');
+            });
+            return;
+        }
 
-    // 질문마다 새 제한시간을 시작한다. 실제 시간 기준으로 계산해 지연을 보정한다.
+        // 새 질문으로 넘어갈 때만 입력창과 제한시간을 새로 시작한다 (채점 실패한 답변은 이전 답변을 채워 둔다)
+        if (preparedAnswerId.current !== target.answerId) {
+            preparedAnswerId.current = target.answerId;
+            updateAnswer(target.status === 'FAILED' ? target.answerText ?? '' : '');
+            setDeadline(Date.now() + QUESTION_SECONDS * 1000);
+            setReviewIndex(null);
+        }
+        if (target.status === 'GRADING') {
+            setWaitingSince(Date.now());
+            setPhase('waiting');
+        } else {
+            setPhase('answering');
+        }
+    }, [finish, navigate, updateAnswer]);
+
+    const reload = useCallback(async () => {
+        try {
+            apply(await getInterview(sessionId));
+        } catch (err) {
+            setError(err.message);
+            setPhase('error');
+        }
+    }, [apply, sessionId]);
+
+    // 처음 열 때 (새로고침해도 서버 상태로 이어서 진행)
     useEffect(() => {
-        if (finished) return;
-        submitLock.current = false;
-        deadlineRef.current = Date.now() + QUESTION_SECONDS * 1000;
+        let active = true;
+        getInterview(sessionId)
+            .then(data => {
+                if (active) apply(data);
+            })
+            .catch(err => {
+                if (!active) return;
+                setError(err.message);
+                setPhase('error');
+            });
+        return () => {
+            active = false;
+        };
+    }, [sessionId, apply]);
 
-        const interval = window.setInterval(() => {
-            const seconds = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
-            setRemaining(seconds);
-
-            if (seconds === 0) {
-                window.clearInterval(interval);
-                submitAnswer('timeout');
-            }
-        }, 200);
-
+    // 제한시간·대기 시간 표시용 시계
+    useEffect(() => {
+        const interval = window.setInterval(() => setNow(Date.now()), 250);
         return () => window.clearInterval(interval);
-    }, [questionIndex, finished, submitAnswer]);
+    }, []);
+
+    // 꼬리 질문이 나올 수 있는 답변은 채점이 끝날 때까지 기다린 뒤 다음 질문을 정한다
+    const waitingAnswerId = phase === 'waiting' ? current?.answerId : null;
+    useEffect(() => {
+        if (!waitingAnswerId) return;
+        let active = true;
+        const startedAt = Date.now();
+
+        (async () => {
+            while (active) {
+                await sleep(POLL_INTERVAL_MS);
+                if (!active) return;
+                if (Date.now() - startedAt > POLL_TIMEOUT_MS) {
+                    setError('채점이 오래 걸리고 있어요. 잠시 후 다시 시도해주세요.');
+                    setPhase('error');
+                    return;
+                }
+                try {
+                    const grading = await getAnswerGrading(waitingAnswerId);
+                    if (!active) return;
+                    if (grading.status === 'GRADING') continue;
+
+                    if (grading.status === 'FAILED') setNotice('답변 채점에 실패했어요. 답변을 확인하고 다시 제출해주세요.');
+                    else setNotice(grading.followUp ? '답변을 바탕으로 꼬리 질문이 이어집니다.' : '');
+                    const next = await getInterview(sessionId);
+                    if (active) apply(next);
+                    return;
+                } catch (err) {
+                    if (!active) return;
+                    setError(err.message);
+                    setPhase('error');
+                    return;
+                }
+            }
+        })();
+
+        return () => {
+            active = false;
+        };
+    }, [waitingAnswerId, sessionId, apply]);
+
+    // 면접을 끝낸 뒤 남은 채점이 끝나 결과가 나올 때까지 기다린다. 채점에 실패한 답변이 있으면 다시 채점을 안내한다
+    const hasFailedInReport = phase === 'report' && session?.answers.some(a => a.status === 'FAILED');
+    useEffect(() => {
+        if (phase !== 'report' || hasFailedInReport) return;
+        let active = true;
+        const startedAt = Date.now();
+
+        (async () => {
+            while (active) {
+                await sleep(POLL_INTERVAL_MS);
+                if (!active) return;
+                if (Date.now() - startedAt > POLL_TIMEOUT_MS) {
+                    setError('결과를 만드는 데 시간이 오래 걸리고 있어요. 잠시 후 다시 확인해주세요.');
+                    setPhase('error');
+                    return;
+                }
+                try {
+                    const next = await getInterview(sessionId);
+                    if (!active) return;
+                    if (next.status !== 'GRADING' || next.answers.some(a => a.status === 'FAILED')) {
+                        apply(next);
+                        return;
+                    }
+                    setSession(next);
+                } catch (err) {
+                    if (!active) return;
+                    setError(err.message);
+                    setPhase('error');
+                    return;
+                }
+            }
+        })();
+
+        return () => {
+            active = false;
+        };
+    }, [phase, hasFailedInReport, sessionId, apply]);
+
+    const submit = useCallback(async reason => {
+        if (submitLock.current || phase !== 'answering' || !current) return;
+        const text = answerRef.current.trim() || (reason === 'timeout' ? TIMEOUT_ANSWER : '');
+        if (!text) return;
+
+        submitLock.current = true;
+        setSubmitting(true);
+        setError('');
+        setNotice('');
+        cancelRecording();
+        setReviewIndex(null);
+        setAbortOpen(false);
+
+        try {
+            const result = await submitAnswer(current.answerId, text);
+            if (result.followUpPossible) {
+                // 꼬리 질문 여부는 채점 결과로 정해지므로 채점이 끝날 때까지 기다린다
+                setSession(previous => ({
+                    ...previous,
+                    answers: previous.answers.map(item => item.answerId === current.answerId
+                        ? { ...item, answerText: text, status: result.status }
+                        : item),
+                }));
+                setWaitingSince(Date.now());
+                setPhase('waiting');
+            } else {
+                await reload();
+            }
+        } catch (err) {
+            if (err.code === 'ANSWER_ALREADY_SUBMITTED') {
+                await reload();
+            } else {
+                setError(err.message);
+            }
+        } finally {
+            submitLock.current = false;
+            setSubmitting(false);
+        }
+    }, [phase, current, cancelRecording, reload]);
+
+    useEffect(() => {
+        submitRef.current = submit;
+    }, [submit]);
+
+    const remaining = Math.max(0, Math.ceil((deadline - now) / 1000));
+
+    // 시간이 다 되면 한 번만 자동 제출한다 (제출이 실패하면 직접 다시 제출)
+    useEffect(() => {
+        if (phase !== 'answering' || !current || remaining > 0) return;
+        if (timedOutAnswerId.current === current.answerId) return;
+        timedOutAnswerId.current = current.answerId;
+        submitRef.current?.('timeout');
+    }, [phase, current, remaining]);
+
+    async function regradeFailedAnswers() {
+        setRegrading(true);
+        setError('');
+        try {
+            for (const item of session.answers.filter(a => a.status === 'FAILED')) {
+                await submitAnswer(item.answerId, item.answerText);
+            }
+            await reload();
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setRegrading(false);
+        }
+    }
 
     function changeMode(nextMode) {
         if (nextMode === 'text') cancelRecording();
@@ -164,50 +376,94 @@ function InterviewSession({ settings }) {
         else startRecording(appendTranscript);
     }
 
-    function reviewPrevious() {
-        cancelRecording();
-        const previousIndex = (reviewIndex ?? questionIndex) - 1;
-        if (previousIndex >= 0) setReviewIndex(previousIndex);
-    }
-
     const closeAbort = useCallback(() => {
         setAbortOpen(false);
         abortButtonRef.current?.focus();
     }, []);
 
-    function confirmAbort() {
+    async function confirmAbort() {
         cancelRecording();
-        // 테스트 모드: 저장된 서버 세션 없음. 실제 연동 시 abandonment API 호출 후 이동.
+        setAborting(true);
+        try {
+            await abandonInterview(sessionId);
+        } catch (err) {
+            // 이미 끝난 면접이면 그대로 나가면 된다
+            if (err.code !== 'SESSION_NOT_IN_PROGRESS') {
+                setError(err.message);
+                setAborting(false);
+                setAbortOpen(false);
+                return;
+            }
+        }
         navigate('/interview', { replace: true });
     }
 
-    if (finished) {
+    if (phase === 'loading') {
+        return <StatusPanel icon={<LoaderCircle size={48} className="interview-spin" />} title="면접을 불러오는 중입니다" />;
+    }
+
+    if (phase === 'completing') {
         return (
-            <>
-                <Header />
-                <main className="interview-page">
-                    <section className="interview-finished">
-                        <CheckCircle size={48} />
-                        <h1>면접 답변 제출 완료</h1>
-                        <p>테스트 답변 {submittedAnswers.length}개를 제출했습니다.</p>
-                        <p className="interview-demo-label">화면 테스트 모드입니다. 실제 AI 채점이나 기록 저장은 수행되지 않았습니다.</p>
-                        <button className="interview-primary" type="button"
-                            onClick={() => navigate('/interview/result', {
-                                replace: true,
-                                state: {
-                                    result: {
-                                        settings,
-                                        records: submittedAnswers,
-                                        completedAt: new Date().toISOString(),
-                                    },
-                                },
-                            })}>
-                            결과 확인 <ArrowRight size={18} />
-                        </button>
-                    </section>
-                </main>
-            </>
+            <StatusPanel icon={<LoaderCircle size={48} className="interview-spin" />} title="면접을 마무리하는 중입니다">
+                <p>잠시만 기다려주세요.</p>
+            </StatusPanel>
         );
+    }
+
+    if (phase === 'report') {
+        const failed = session.answers.filter(a => a.status === 'FAILED');
+        const left = session.answers.filter(a => a.status !== 'COMPLETED').length;
+        return (
+            <StatusPanel
+                icon={failed.length ? <TriangleAlert size={48} /> : <LoaderCircle size={48} className="interview-spin" />}
+                title={failed.length ? '채점에 실패한 답변이 있어요' : '면접 결과를 만들고 있어요'}>
+                {failed.length ? (
+                    <>
+                        <p>답변 {failed.length}개를 다시 채점해야 결과를 확인할 수 있습니다.</p>
+                        {error && <p className="interview-voice-status is-error" role="alert">{error}</p>}
+                        <button type="button" className="interview-primary" disabled={regrading}
+                            onClick={regradeFailedAnswers}>
+                            <RotateCcw size={18} /> 다시 채점하기
+                        </button>
+                    </>
+                ) : (
+                    <p>남은 답변 {left}개를 채점하고 있어요. 끝나면 결과 화면으로 이동합니다.</p>
+                )}
+            </StatusPanel>
+        );
+    }
+
+    if (phase === 'error' || !current) {
+        return (
+            <StatusPanel icon={<TriangleAlert size={48} />} title="면접을 진행할 수 없습니다">
+                <p>{error || '면접 상태를 확인하지 못했습니다.'}</p>
+                <div className="interview-modal-buttons">
+                    <button type="button" className="interview-secondary"
+                        onClick={() => navigate('/interview', { replace: true })}>면접 설정으로</button>
+                    <button type="button" className="interview-primary"
+                        onClick={() => { setError(''); setPhase('loading'); reload(); }}>
+                        <RotateCcw size={18} /> 다시 시도
+                    </button>
+                </div>
+            </StatusPanel>
+        );
+    }
+
+    const waiting = phase === 'waiting';
+    const mains = session.answers.filter(item => !item.followUp);
+    const mainNumber = mains.filter(item => item.questionOrder <= current.questionOrder).length;
+    // 이전 질문 다시 보기: 지금 질문보다 앞에서 제출한 답변
+    const reviewable = session.answers.filter(item =>
+        item.questionOrder < current.questionOrder && item.answerText != null);
+    const reviewing = reviewIndex !== null ? reviewable[reviewIndex] : null;
+    const shown = reviewing ?? current;
+    const displayedAnswer = reviewing ? reviewing.answerText : answer;
+    const locked = Boolean(reviewing) || waiting || submitting;
+
+    function reviewPrevious() {
+        cancelRecording();
+        const previousIndex = (reviewIndex ?? reviewable.length) - 1;
+        if (previousIndex >= 0) setReviewIndex(previousIndex);
     }
 
     return (
@@ -229,42 +485,46 @@ function InterviewSession({ settings }) {
 
                     <div className="interview-top">
                         <span className="interview-category">
-                            {settings.categoryName} · {settings.difficultyLabel}
+                            {session.category.name} · {DIFFICULTY_LABELS[session.difficulty] ?? session.difficulty}
                         </span>
-                        <div className={'interview-timer' + (remaining <= 30 ? ' is-urgent' : '')} aria-label="남은 시간">
+                        <div className={'interview-timer' + (!waiting && remaining <= 30 ? ' is-urgent' : '')}
+                            aria-label="남은 시간">
                             <Timer size={26} />
-                            <strong>{formatTime(remaining)}</strong>
+                            <strong>{waiting ? '--:--' : formatTime(remaining)}</strong>
                         </div>
                         <div className="interview-progress">
-                            <span>질문 {questionIndex + 1} / {questions.length}</span>
+                            <span>질문 {mainNumber} / {mains.length}</span>
                             <div className="interview-progress-track" role="progressbar"
-                                aria-valuenow={questionIndex + 1} aria-valuemin={0} aria-valuemax={questions.length}
+                                aria-valuenow={mainNumber} aria-valuemin={0} aria-valuemax={mains.length}
                                 aria-label="현재 질문 진행률">
-                                <span style={{ width: ((questionIndex + 1) / questions.length * 100) + '%' }} />
+                                <span style={{ width: (mainNumber / mains.length * 100) + '%' }} />
                             </div>
                         </div>
                     </div>
 
                     <div className="interview-question">
                         <span className="interview-question-icon">Q</span>
-                        <h1>{question.text}</h1>
+                        <div>
+                            {shown.followUp && <span className="interview-follow-up-badge">꼬리 질문</span>}
+                            <h1>{shown.question}</h1>
+                        </div>
                     </div>
 
-                    <p className="interview-demo-label">화면 테스트용 질문 · 제한시간 예시 3분</p>
+                    {notice && !reviewing && <p className="interview-notice" role="status"><Info size={16} />{notice}</p>}
 
                     <div className="interview-tabs" role="group" aria-label="답변 방식">
                         <button type="button" className={mode === 'text' ? 'is-active' : ''}
-                            aria-pressed={mode === 'text'} disabled={isReview}
+                            aria-pressed={mode === 'text'} disabled={locked}
                             onClick={() => changeMode('text')}><FileText size={20} />텍스트 답변</button>
                         <button type="button" className={mode === 'voice' ? 'is-active' : ''}
-                            aria-pressed={mode === 'voice'} disabled={isReview}
+                            aria-pressed={mode === 'voice'} disabled={locked}
                             onClick={() => changeMode('voice')}><Mic size={20} />음성 답변</button>
                     </div>
 
                     <div className="interview-answer">
-                        {isReview && <p className="interview-voice-status">이전 답변 확인 중 · 현재 질문 타이머는 계속 진행됩니다.</p>}
+                        {reviewing && <p className="interview-voice-status">이전 답변 확인 중 · 현재 질문 타이머는 계속 진행됩니다.</p>}
                         <div className="interview-text-box">
-                            <textarea value={displayedAnswer} readOnly={isReview}
+                            <textarea value={displayedAnswer} readOnly={locked}
                                 maxLength={MAX_ANSWER_LENGTH}
                                 aria-label="면접 답변"
                                 placeholder={mode === 'voice'
@@ -274,33 +534,41 @@ function InterviewSession({ settings }) {
                             <span>{displayedAnswer.length.toLocaleString()} / {MAX_ANSWER_LENGTH.toLocaleString()}</span>
                         </div>
 
-                        <div className="interview-answer-bottom">
-                            {mode === 'voice' && !isReview && (
-                                <>
-                                    <button type="button" className={'interview-record' + (recording ? ' is-recording' : '')}
-                                        onClick={handleVoice}>
-                                        {recording ? <Square size={18} /> : <Mic size={20} />}
-                                        {recording ? '녹음 종료' : '녹음 시작'}
-                                    </button>
-                                    <div className={'interview-wave' + (recording ? ' is-recording' : '')} aria-hidden="true">
-                                        {[9, 15, 23, 12, 28, 17, 8, 25, 14, 20, 31, 11, 18, 8].map((height, i) => (
-                                            <i key={i} style={{ height, animationDelay: (i * 0.07) + 's' }} />
-                                        ))}
-                                    </div>
-                                </>
-                            )}
-                            <span className="interview-time-note"><Info size={16} />시간 종료 시 자동 제출됩니다.</span>
-                        </div>
+                        {waiting ? (
+                            <p className="interview-waiting" role="status">
+                                <LoaderCircle size={18} className="interview-spin" />
+                                답변을 확인하고 다음 질문을 준비하고 있어요… ({Math.max(0, Math.round((now - waitingSince) / 1000))}초)
+                            </p>
+                        ) : (
+                            <div className="interview-answer-bottom">
+                                {mode === 'voice' && !locked && (
+                                    <>
+                                        <button type="button" className={'interview-record' + (recording ? ' is-recording' : '')}
+                                            onClick={handleVoice}>
+                                            {recording ? <Square size={18} /> : <Mic size={20} />}
+                                            {recording ? '녹음 종료' : '녹음 시작'}
+                                        </button>
+                                        <div className={'interview-wave' + (recording ? ' is-recording' : '')} aria-hidden="true">
+                                            {[9, 15, 23, 12, 28, 17, 8, 25, 14, 20, 31, 11, 18, 8].map((height, i) => (
+                                                <i key={i} style={{ height, animationDelay: (i * 0.07) + 's' }} />
+                                            ))}
+                                        </div>
+                                    </>
+                                )}
+                                <span className="interview-time-note"><Info size={16} />시간 종료 시 자동 제출됩니다.</span>
+                            </div>
+                        )}
 
-                        {mode === 'voice' && interimText && !isReview &&
+                        {mode === 'voice' && interimText && !locked &&
                             <p className="interview-voice-status" role="status">인식 중: {interimText}</p>}
-                        {mode === 'voice' && voiceError && !isReview &&
+                        {mode === 'voice' && voiceError && !locked &&
                             <p className="interview-voice-status is-error" role="alert">{voiceError}</p>}
+                        {error && <p className="interview-voice-status is-error" role="alert">{error}</p>}
                     </div>
 
                     <div className="interview-actions">
                         <div>
-                            <button type="button" className="interview-secondary" disabled={isReview}
+                            <button type="button" className="interview-secondary" disabled={locked}
                                 onClick={() => { cancelRecording(); updateAnswer(''); }}><Trash2 size={19} />초기화</button>
                             <button ref={abortButtonRef} type="button" className="interview-secondary"
                                 onClick={() => { cancelRecording(); setAbortOpen(true); }}><Square size={18} />면접 중단</button>
@@ -308,38 +576,40 @@ function InterviewSession({ settings }) {
 
                         <div>
                             <button type="button" className="interview-secondary"
-                                disabled={displayIndex === 0}
+                                disabled={waiting || reviewIndex === 0 || reviewable.length === 0}
                                 onClick={reviewPrevious}><ChevronLeft size={20} />이전 질문</button>
 
-                            {isReview ? (
+                            {reviewing ? (
                                 <button type="button" className="interview-primary"
                                     onClick={() => setReviewIndex(null)}>현재 질문</button>
                             ) : (
-                                <button type="button" className="interview-primary" disabled={submitting}
-                                    onClick={() => submitAnswer('manual')}><Send size={20} />답변 제출</button>
+                                <button type="button" className="interview-primary"
+                                    disabled={waiting || submitting || !answer.trim()}
+                                    onClick={() => submit('manual')}>
+                                    <Send size={20} />{current.status === 'FAILED' ? '다시 제출' : '답변 제출'}
+                                </button>
                             )}
                         </div>
                     </div>
                 </section>
             </main>
 
-            {abortOpen && <AbortModal onClose={closeAbort} onConfirm={confirmAbort} />}
+            {abortOpen && <AbortModal onClose={closeAbort} onConfirm={confirmAbort} aborting={aborting} />}
         </>
     );
 }
 
 function Interview() {
     const location = useLocation();
+    const [searchParams] = useSearchParams();
     const { status } = useAuth();
-    const settings = location.state?.settings;
+    const sessionId = searchParams.get('session');
 
-    if (!settings) return <Navigate to="/interview" replace />;
+    if (!sessionId) return <Navigate to="/interview" replace />;
     if (status === 'loading') return <><Header /><main className="interview-page">로그인 상태 확인 중...</main></>;
-    if (status === 'guest' && !settings.preview) {
-        return <Navigate to="/login" state={{ from: { pathname: '/interview' } }} replace />;
-    }
+    if (status === 'guest') return <Navigate to="/login" state={{ from: location }} replace />;
 
-    return <InterviewSession settings={settings} />;
+    return <InterviewSession key={sessionId} sessionId={sessionId} />;
 }
 
 export default Interview;

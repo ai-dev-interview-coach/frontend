@@ -121,10 +121,20 @@
 }
 .interview-setup-message svg { flex-shrink: 0; }
 .interview-setup-message button {
-    margin-left: auto; white-space: nowrap; padding: 6px 9px; color: var(--setup-text);
+    white-space: nowrap; padding: 6px 9px; color: var(--setup-text);
     background: var(--setup-option); border: 1px solid var(--setup-border);
     border-radius: 6px; cursor: pointer;
 }
+.interview-setup-message button:first-of-type { margin-left: auto; }
+.interview-setup-message.is-error { color: #ff7b8a; font-size: 14px; margin: 4px 0 8px; }
+.interview-setup-message.is-warning {
+    color: var(--setup-text); font-size: 14px; padding: 12px 14px;
+    border: 1px solid #d9a441; border-radius: 10px; background: rgba(217, 164, 65, .12);
+}
+.interview-setup-message.is-warning > svg { color: #d9a441; }
+.interview-setup-count { font-size: 13px; color: var(--setup-muted); }
+.interview-setup-option:disabled { opacity: .4; cursor: not-allowed; }
+.interview-setup-option:disabled:hover { border-color: var(--setup-border); }
 @media (max-width: 700px) {
     .interview-setup { padding: 24px 14px; }
     .interview-setup-card { padding: 20px 16px; }

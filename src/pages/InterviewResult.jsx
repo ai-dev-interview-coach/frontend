@@ -1,32 +1,16 @@
-import { useState } from 'react';
-import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
     CalendarDays, BriefcaseBusiness, ChartNoAxesColumnIncreasing, RotateCcw,
     Bookmark, MessageSquare, Sprout, ChevronRight, UserRound, Sparkles,
-    ThumbsUp, Target,
+    ThumbsUp, Target, TriangleAlert,
 } from 'lucide-react';
 import Header from '../components/Header';
 import { useAuth } from '../hooks/useAuth';
+import { TIMEOUT_ANSWER, getInterview } from '../services/interviewApi';
 import '../styles/InterviewResult.css';
 
-// 디자인 확인 전용. 배포 전 false로 변경한다.
-const ALLOW_RESULT_PREVIEW = true;
-
-const previewResult = {
-    settings: {
-        categoryName: '프론트엔드',
-        subcategoryName: 'React',
-        difficulty: 'intermediate',
-        difficultyLabel: '중급',
-        preview: true,
-    },
-    completedAt: '2026-12-17T10:00:00+09:00',
-    records: [
-        { questionId: 1, question: 'React의 가상 DOM(Virtual DOM)이 무엇이고, 사용하는 이유는 무엇인가요?', answer: '가상 DOM은 화면의 변경 사항을 비교하여 실제 DOM에 필요한 부분을 반영하는 방식입니다.' },
-        { questionId: 2, question: 'React에서 상태 관리란 무엇인가요?', answer: '상태는 컴포넌트가 화면에 표시하는 데이터입니다.' },
-        { questionId: 3, question: 'React의 성능 최적화에는 어떤 방법이 있나요?', answer: '' },
-    ],
-};
+const DIFFICULTY_LABELS = { BEGINNER: '초급', INTERMEDIATE: '중급', ADVANCED: '고급' };
 
 const tabs = [
     { id: 'summary', label: '결과 요약', Icon: ChartNoAxesColumnIncreasing },
@@ -34,7 +18,8 @@ const tabs = [
     { id: 'growth', label: '성장 포인트', Icon: Sprout },
 ];
 
-const analysisLabels = ['이해도', '논리성', '구체성', '전달력', '구조화'];
+// 성장 포인트에 보여줄 항목 수
+const GROWTH_LIMIT = 5;
 
 function formatDate(value) {
     const date = new Date(value);
@@ -44,33 +29,31 @@ function formatDate(value) {
         pad(date.getDate()) + ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
 }
 
-// 평가 데이터가 없는 상태에서는 점수나 AI 피드백을 임의로 생성하지 않는다.
-function AnswerAnalysis() {
+// 서버 답변 목록에 화면용 번호를 붙인다. 꼬리 질문은 앞선 메인 질문 번호를 따른다 (Q2 → Q2-1)
+function toRecords(answers) {
+    let mainNumber = 0;
+    let followUpNumber = 0;
+    return answers.map(answer => {
+        if (answer.followUp) {
+            followUpNumber += 1;
+        } else {
+            mainNumber += 1;
+            followUpNumber = 0;
+        }
+        return {
+            ...answer,
+            label: answer.followUp ? 'Q' + mainNumber + '-' + followUpNumber : 'Q' + mainNumber,
+            timedOut: answer.answerText === TIMEOUT_ANSWER,
+        };
+    });
+}
+
+function FeedbackList({ items, empty }) {
+    if (!items?.length) return <p className="result-muted">{empty}</p>;
     return (
-        <aside className="result-panel result-analysis">
-            <h2><ChartNoAxesColumnIncreasing size={23} /> 답변 분석</h2>
-            <div className="result-radar" role="img" aria-label="평가 점수 미연동">
-                <div className="result-radar-grid" aria-hidden="true">
-                    {[100, 75, 50, 25].map(size => (
-                        <div key={size} className="result-radar-ring" style={{ width: size + '%', height: size + '%' }} />
-                    ))}
-                </div>
-                {analysisLabels.map((label, i) => (
-                    <div key={label} className={'result-radar-label result-radar-label-' + i}>
-                        {label}<span>—</span>
-                    </div>
-                ))}
-                <span className="result-radar-empty">평가 미연동</span>
-            </div>
-            <div className="result-insight result-strength">
-                <span><ThumbsUp size={18} /> 강점</span>
-                <p>AI 채점 연동 후 확인할 수 있습니다.</p>
-            </div>
-            <div className="result-insight result-improve">
-                <span><Target size={18} /> 보완 포인트</span>
-                <p>AI 채점 연동 후 확인할 수 있습니다.</p>
-            </div>
-        </aside>
+        <ul className="result-feedback-list">
+            {items.map((item, i) => <li key={i}>{item}</li>)}
+        </ul>
     );
 }
 
@@ -79,7 +62,7 @@ function QuestionDetail({ records }) {
     const record = records[selectedIndex];
 
     return (
-        <div className="result-detail-grid">
+        <div className="result-detail-grid is-two-column">
             <aside className="result-panel result-questions">
                 <div className="result-question-heading">
                     <h2>질문 목록</h2>
@@ -87,13 +70,13 @@ function QuestionDetail({ records }) {
                 </div>
                 <div className="result-question-list">
                     {records.map((item, index) => (
-                        <button key={item.questionId} type="button"
-                            className={'result-question-button' + (selectedIndex === index ? ' is-active' : '')}
+                        <button key={item.answerId} type="button"
+                            className={'result-question-button' + (item.followUp ? ' is-follow-up' : '')
+                                + (selectedIndex === index ? ' is-active' : '')}
                             aria-pressed={selectedIndex === index}
                             onClick={() => setSelectedIndex(index)}>
-                            <span className="result-question-number">Q{index + 1}</span>
+                            <span className="result-question-number">{item.label}</span>
                             <span className="result-question-text">{item.question}</span>
-                            <span className="result-score-small">—</span>
                             <ChevronRight size={17} />
                         </button>
                     ))}
@@ -102,60 +85,80 @@ function QuestionDetail({ records }) {
 
             <section className="result-panel result-answer">
                 <div className="result-answer-heading">
-                    <span className="result-question-number">Q{selectedIndex + 1}</span>
-                    <h2>{record.question}</h2>
-                    <span className="result-score-small">—</span>
+                    <span className="result-question-number">{record.label}</span>
+                    <h2>
+                        {record.followUp && <span className="result-follow-up-badge">꼬리 질문</span>}
+                        {record.question}
+                    </h2>
                 </div>
                 <div className="result-answer-section">
                     <h3><UserRound size={21} /> 내 답변</h3>
-                    <p className="result-answer-box">{record.answer || '제출된 답변이 없습니다.'}</p>
-                    {record.reason === 'timeout' && <small>제한시간 종료로 자동 제출되었습니다.</small>}
+                    <p className="result-answer-box">
+                        {record.timedOut ? '제한 시간 안에 답변하지 못했습니다.' : record.answerText || '제출된 답변이 없습니다.'}
+                    </p>
                 </div>
                 <div className="result-answer-section">
                     <h3><Sparkles size={21} /> AI 피드백</h3>
-                    <div className="result-feedback-box">AI 채점 API 연동 후 피드백을 확인할 수 있습니다.</div>
+                    <div className="result-insight result-strength is-stacked">
+                        <span><ThumbsUp size={18} /> 잘한 점</span>
+                        <FeedbackList items={record.strengths} empty="이 답변에서 잘한 점으로 꼽힌 내용이 없습니다." />
+                    </div>
+                    <div className="result-insight result-improve is-stacked">
+                        <span><Target size={18} /> 보완할 점</span>
+                        <FeedbackList items={record.improvements} empty="보완할 점이 없습니다." />
+                    </div>
                 </div>
             </section>
-
-            <AnswerAnalysis />
         </div>
     );
 }
 
-function ResultSummary({ records }) {
-    const answered = records.filter(item => item.answer.trim()).length;
+function ResultSummary({ records, totalScore }) {
+    const mains = records.filter(item => !item.followUp).length;
+    const followUps = records.length - mains;
+    const timedOut = records.filter(item => item.timedOut).length;
     return (
         <section className="result-panel result-summary">
             <h2>결과 요약</h2>
             <div className="result-summary-grid">
-                <div><span>전체 질문</span><strong>{records.length}문항</strong></div>
-                <div><span>답변한 질문</span><strong>{answered}문항</strong></div>
-                <div><span>미응답 질문</span><strong>{records.length - answered}문항</strong></div>
-                <div><span>총점</span><strong>—</strong></div>
+                <div><span>메인 질문</span><strong>{mains}문항</strong></div>
+                <div><span>꼬리 질문</span><strong>{followUps}문항</strong></div>
+                <div><span>시간 초과 답변</span><strong>{timedOut}문항</strong></div>
+                <div><span>총점</span><strong>{totalScore ?? '—'}점</strong></div>
             </div>
-            <p className="result-muted">AI 채점 API 연동 후 총점과 평가 결과가 표시됩니다.</p>
+            <p className="result-muted">
+                총점은 질문별 핵심 포인트를 얼마나 설명했는지로 계산합니다. 꼬리 질문에 잘 답하면 메인 질문에서 놓친 점수 일부를 되찾습니다.
+            </p>
         </section>
     );
 }
 
-function ResultGrowth() {
+// 같은 문장은 한 번만 모아 보여준다
+function collect(records, key) {
+    return [...new Set(records.flatMap(item => item[key] ?? []))].slice(0, GROWTH_LIMIT);
+}
+
+function ResultGrowth({ records }) {
     return (
         <section className="result-panel result-growth">
             <h2><Sprout size={24} /> 성장 포인트</h2>
-            <div className="result-insight result-strength">
-                <span><ThumbsUp size={19} /> 강점</span><p>AI 채점 연동 후 확인할 수 있습니다.</p>
+            <div className="result-insight result-strength is-stacked">
+                <span><ThumbsUp size={19} /> 강점</span>
+                <FeedbackList items={collect(records, 'strengths')} empty="아직 강점으로 꼽힌 내용이 없습니다." />
             </div>
-            <div className="result-insight result-improve">
-                <span><Target size={19} /> 보완 포인트</span><p>AI 채점 연동 후 확인할 수 있습니다.</p>
+            <div className="result-insight result-improve is-stacked">
+                <span><Target size={19} /> 보완 포인트</span>
+                <FeedbackList items={collect(records, 'improvements')} empty="보완할 점이 없습니다." />
             </div>
         </section>
     );
 }
 
-function ResultContent({ result, isSample }) {
+function ResultContent({ session }) {
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('detail');
-    const { settings, records, completedAt } = result;
+    const records = toRecords(session.answers);
+    const difficultyLabel = DIFFICULTY_LABELS[session.difficulty] ?? session.difficulty;
 
     return (
         <>
@@ -166,28 +169,23 @@ function ResultContent({ result, isSample }) {
                         <h1>면접 결과</h1>
                         <p>이번 면접 연습의 분석 결과를 확인해보세요.</p>
                     </div>
-                    <p className="result-preview-note" role="status">
-                        {isSample ? '시안 확인용 예시 데이터입니다.' : '테스트 면접 답변입니다.'}
-                        {' '}실제 AI 평가 및 서버 기록 저장은 아직 연결되지 않았습니다.
-                    </p>
 
                     <section className="result-overview">
                         <div className="result-overview-info">
-                            <h2>{settings.categoryName} 기술면접 연습</h2>
+                            <h2>{session.category.name} 기술면접 연습</h2>
                             <div className="result-meta">
-                                <span><CalendarDays size={21} /> {formatDate(completedAt)}</span>
-                                <span><BriefcaseBusiness size={21} /> {settings.categoryName}</span>
-                                <span><ChartNoAxesColumnIncreasing size={21} /> {settings.difficultyLabel}</span>
+                                <span><CalendarDays size={21} /> {formatDate(session.completedAt)}</span>
+                                <span><BriefcaseBusiness size={21} /> {session.category.name}</span>
+                                <span><ChartNoAxesColumnIncreasing size={21} /> {difficultyLabel}</span>
                             </div>
                         </div>
                         <div className="result-total">
                             <span>총점</span>
-                            <strong>—</strong>
+                            <strong>{session.totalScore ?? '—'}</strong>
                         </div>
                         <div className="result-actions">
-                            <button type="button" className="result-secondary" disabled={isSample}
-                                title={isSample ? "시안 확인용 예시에서는 재면접을 할 수 없습니다." : undefined}
-                                onClick={() => navigate('/interview/progress', { state: { settings }, replace: true })}>
+                            <button type="button" className="result-secondary"
+                                onClick={() => navigate('/interview')}>
                                 <RotateCcw size={20} /> 재면접
                             </button>
                             <button type="button" className="result-primary"
@@ -207,30 +205,78 @@ function ResultContent({ result, isSample }) {
                         ))}
                     </nav>
 
-                    {activeTab === 'summary' && <ResultSummary records={records} />}
-                    {activeTab === 'detail' && <QuestionDetail records={records} />}
-                    {activeTab === 'growth' && <ResultGrowth />}
+                    {activeTab === 'summary' && <ResultSummary records={records} totalScore={session.totalScore} />}
+                    {activeTab === 'detail' && records.length > 0 && <QuestionDetail records={records} />}
+                    {activeTab === 'growth' && <ResultGrowth records={records} />}
                 </div>
             </main>
         </>
     );
 }
 
+function ResultMessage({ title, message }) {
+    const navigate = useNavigate();
+    return (
+        <>
+            <Header />
+            <main className="result-page">
+                <section className="result-panel result-message" role="status">
+                    <TriangleAlert size={40} />
+                    <h2>{title}</h2>
+                    {message && <p className="result-muted">{message}</p>}
+                    <div className="result-actions">
+                        <button type="button" className="result-primary" onClick={() => navigate('/interview')}>
+                            면접 설정으로
+                        </button>
+                    </div>
+                </section>
+            </main>
+        </>
+    );
+}
+
+function InterviewResultLoader({ sessionId }) {
+    const [session, setSession] = useState(null);
+    const [error, setError] = useState('');
+
+    useEffect(() => {
+        let active = true;
+        getInterview(sessionId)
+            .then(data => {
+                if (active) setSession(data);
+            })
+            .catch(err => {
+                if (active) setError(err.message || '면접 결과를 불러오지 못했습니다.');
+            });
+        return () => {
+            active = false;
+        };
+    }, [sessionId]);
+
+    if (error) return <ResultMessage title="면접 결과를 불러오지 못했습니다" message={error} />;
+    if (!session) return <><Header /><main className="result-page">면접 결과를 불러오는 중...</main></>;
+
+    // 진행 중이거나 결과를 만드는 중이면 진행 화면에서 이어서 기다린다
+    if (session.status === 'IN_PROGRESS' || session.status === 'GRADING') {
+        return <Navigate to={'/interview/progress?session=' + sessionId} replace />;
+    }
+    if (session.status !== 'COMPLETED') {
+        return <ResultMessage title="중단된 면접입니다" message="중단한 면접은 결과가 만들어지지 않습니다." />;
+    }
+    return <ResultContent session={session} />;
+}
+
 function InterviewResult() {
     const location = useLocation();
+    const [searchParams] = useSearchParams();
     const { status } = useAuth();
-    const isSample = ALLOW_RESULT_PREVIEW && new URLSearchParams(location.search).get('preview') === '1';
-    const result = isSample ? previewResult : location.state?.result;
+    const sessionId = searchParams.get('session');
 
-    if (!result?.settings || !Array.isArray(result.records) || !result.records.length) {
-        return <Navigate to="/interview" replace />;
-    }
+    if (!sessionId) return <Navigate to="/interview" replace />;
     if (status === 'loading') return <><Header /><main className="result-page">로그인 상태 확인 중...</main></>;
-    if (status === 'guest' && !(ALLOW_RESULT_PREVIEW && result.settings.preview)) {
-        return <Navigate to="/login" state={{ from: { pathname: '/interview' } }} replace />;
-    }
+    if (status === 'guest') return <Navigate to="/login" state={{ from: location }} replace />;
 
-    return <ResultContent key={location.key} result={result} isSample={isSample} />;
+    return <InterviewResultLoader key={sessionId} sessionId={sessionId} />;
 }
 
 export default InterviewResult;
