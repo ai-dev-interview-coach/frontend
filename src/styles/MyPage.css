@@ -911,6 +911,8 @@
 .mypage-action-secondary { background: transparent; border: 1px solid #d5d0ed; color: #5942c7; }
 .mypage-action-primary { background: #7054db; color: #fff; border: 1px solid #7054db; }
 .mypage-action-primary:disabled { opacity: .52; cursor: not-allowed; }
+.mypage-record-actions small.mypage-action-error { flex-basis: 100%; text-align: right; color: #d23c4f; font-size: 13px; }
+[data-theme="dark"] .mypage-record-actions small.mypage-action-error { color: #ff7b8a; }
 .mypage-compare-overlay { position: fixed; z-index: 1000; inset: 0; padding: 20px; display: flex; justify-content: center; align-items: center; background: rgba(10, 12, 30, .65); }
 .mypage-compare-modal { width: min(900px, 100%); max-height: 90vh; overflow: auto; background: #fff; color: #111827; border: 1px solid #e2e2eb; border-radius: 20px; padding: 28px; box-shadow: 0 20px 65px rgba(0, 0, 0, .2); }
 .mypage-compare-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }

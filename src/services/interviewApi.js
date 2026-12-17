@@ -16,6 +16,11 @@ export function startInterview({ categoryId, difficulty, questionCount }) {
     });
 }
 
+// 재면접. 채점까지 끝난(COMPLETED) 면접과 같은 질문으로 새 면접을 시작한다 (출제가 중단된 질문은 빠진다)
+export function retryInterview(sessionId) {
+    return apiRequest('/api/interview-sessions/' + sessionId + '/retry', { method: 'POST' });
+}
+
 // 내 면접 목록. status: IN_PROGRESS | GRADING | COMPLETED | ABANDONED (생략하면 전체)
 export function getMyInterviews({ status, page = 0, size = 10 } = {}) {
     const query = new URLSearchParams({ page, size });
