@@ -1,7 +1,6 @@
 
 import { useState } from 'react';
 import Header from '../components/Header';
-import Footer from '../components/Footer';
 import { Megaphone, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import '../styles/Notice.css';
 
@@ -301,7 +300,6 @@ function Notice() {
                 </div>
             </main>
 
-            <Footer />
         </>
     );
 }

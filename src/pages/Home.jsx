@@ -4,7 +4,6 @@ import {
     MessagesSquare, ChartNoAxesCombined, FolderOpen, BriefcaseBusiness, PlayCircle,
 } from 'lucide-react';
 import Header from '../components/Header';
-import Footer from '../components/Footer';
 import heroImage from '../assets/메인화면/메인화면로고.png';
 import laptopImage from '../assets/메인화면/메인화면노트북.png';
 import '../styles/Home.css';
@@ -122,7 +121,6 @@ function Home() {
                     </section>
                 </div>
             </main>
-            <Footer />
         </>
     );
 }

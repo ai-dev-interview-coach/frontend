@@ -11,7 +11,8 @@
     --signup-primary: #7054F5;
 
     width: 100%;
-    min-height: 100vh;
+    /* 헤더 높이를 뺀 첫 화면을 채움 */
+    min-height: calc(100vh - 68px);
 
     display: flex;
     justify-content: center;
