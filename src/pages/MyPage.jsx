@@ -1,5 +1,6 @@
 
 import { useEffect, useState, useContext } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import '../styles/MyPage.css';
 import { apiRequest } from '../services/apiClient';
@@ -14,7 +15,7 @@ import {
     ChartNoAxesColumnIncreasing,
     Pencil,
     Check,
-    CircleAlert
+    CircleAlert, RotateCcw, GitCompare, X
 } from 'lucide-react';
 
 // JSON 형태의 피드백 데이터를 배열로 변환
@@ -145,10 +146,144 @@ const parseAnalysis = (value) => {
         .filter(Boolean);
 };
 
-function MyPage() {
+// 시안 확인용 데이터. 실제 회원 정보 및 AI 평가 결과가 아니다.
+const ALLOW_MYPAGE_PREVIEW = true;
+const previewMember = { nickname: '홍길동 (예시)', email: 'hong@example.com', interestJob: '프론트엔드' };
+const previewSummary = { completedSessions: 2, avgTotalScore: 80, highestScore: 85 };
+const previewRecords = [
+    { id: 'preview-2', date: '2026-12-17', time: '15:30', title: 'React 재면접 연습', category: '프론트엔드', score: 85 },
+    { id: 'preview-1', date: '2026-12-15', time: '14:30', title: 'React 기술면접 연습', category: '프론트엔드', score: 75 },
+];
+const previewQuestions = [
+    'React의 가상 DOM(Virtual DOM)이 무엇인가요?',
+    'React에서 상태 관리란 무엇인가요?',
+    'React의 성능 최적화 방법을 설명해주세요.',
+];
+const makePreviewDetail = (scores, answers) => previewQuestions.map((text, i) => ({
+    id: i + 1,
+    text,
+    myAnswer: answers[i],
+    modelAnswer: '',
+    score: scores[i],
+    strengths: ['예시 피드백: 핵심 개념을 설명했습니다.'],
+    improvements: ['예시 피드백: 실제 사례를 보완해보세요.'],
+    analysis: [{ label: '이해도', value: scores[i] }, { label: '구체성', value: scores[i] }],
+}));
+const previewDetails = {
+    'preview-1': makePreviewDetail([75, 72, 78], [
+        '가상 DOM은 실제 DOM을 변경하기 전 비교하는 구조입니다.',
+        '상태는 화면에서 사용하는 데이터입니다.',
+        '불필요한 렌더링을 줄이는 방식이 있습니다.',
+    ]),
+    'preview-2': makePreviewDetail([85, 82, 88], [
+        '가상 DOM은 변경 전후의 UI를 비교하여 필요한 변경사항을 실제 DOM에 반영하는 방식입니다.',
+        '상태는 컴포넌트가 관리하는 값이며 변경되면 React가 화면을 다시 렌더링합니다.',
+        '컴포넌트 분리와 메모이제이션 등을 활용하되 실제 렌더링 비용을 먼저 확인합니다.',
+    ]),
+};
+
+function scoreText(score) {
+    return score == null ? '—' : score + '점';
+}
+
+function ComparisonDialog({ record, questions, records, loadDetail, onClose }) {
+    const options = records.filter(item => item.id !== record.id && item.category === record.category);
+    const [targetId, setTargetId] = useState('');
+    const [comparison, setComparison] = useState(null);
+    const [questionIndex, setQuestionIndex] = useState(0);
+    const [pending, setPending] = useState(false);
+    const [message, setMessage] = useState('');
+    const selected = options.find(item => String(item.id) === targetId);
+
+    useEffect(() => {
+        const handleKey = event => { if (event.key === 'Escape') onClose(); };
+        window.addEventListener('keydown', handleKey);
+        return () => window.removeEventListener('keydown', handleKey);
+    }, [onClose]);
+
+    async function compare() {
+        if (!selected || pending) return;
+        setPending(true);
+        setMessage('');
+        setComparison(null);
+        try {
+            const otherQuestions = await loadDetail(selected.id);
+            if (!otherQuestions) throw new Error('기록 조회 실패');
+            const sameQuestions = otherQuestions.length === questions.length &&
+                questions.every((question, index) => question.text && question.text.trim() === otherQuestions[index]?.text?.trim());
+            if (!sameQuestions) {
+                setMessage('질문 구성이 동일한 면접 기록만 비교할 수 있습니다.');
+                return;
+            }
+            const currentDate = record.date + 'T' + record.time;
+            const selectedDate = selected.date + 'T' + selected.time;
+            const currentIsLater = currentDate >= selectedDate;
+            setComparison(currentIsLater
+                ? { before: selected, after: record, beforeQuestions: otherQuestions, afterQuestions: questions }
+                : { before: record, after: selected, beforeQuestions: questions, afterQuestions: otherQuestions });
+            setQuestionIndex(0);
+        } catch {
+            setMessage('비교할 면접 기록을 불러오지 못했습니다.');
+        } finally {
+            setPending(false);
+        }
+    }
+
+    const beforeQuestion = comparison?.beforeQuestions[questionIndex];
+    const afterQuestion = comparison?.afterQuestions[questionIndex];
+    const delta = comparison && comparison.before.score != null && comparison.after.score != null
+        ? comparison.after.score - comparison.before.score : null;
+
+    return (
+        <div className="mypage-compare-overlay" onClick={onClose}>
+            <section className="mypage-compare-modal" role="dialog" aria-modal="true"
+                aria-labelledby="mypage-compare-title" onClick={event => event.stopPropagation()}>
+                <div className="mypage-compare-heading">
+                    <h2 id="mypage-compare-title"><GitCompare size={24} /> 면접 기록 비교</h2>
+                    <button type="button" aria-label="닫기" onClick={onClose}><X size={24} /></button>
+                </div>
+                <p className="mypage-compare-muted">동일한 질문 구성의 이전·이후 면접 기록을 비교합니다.</p>
+                {options.length > 0 ? (
+                    <div className="mypage-compare-select">
+                        <select aria-label="비교할 기록" value={targetId} disabled={pending}
+                            onChange={event => { setTargetId(event.target.value); setComparison(null); setMessage(''); }}>
+                            <option value="">비교할 기록을 선택하세요.</option>
+                            {options.map(item => <option key={item.id} value={String(item.id)}>{item.date} {item.title} ({scoreText(item.score)})</option>)}
+                        </select>
+                        <button type="button" className="mypage-action-primary" disabled={!selected || pending} onClick={compare}>{pending ? '불러오는 중' : '비교하기'}</button>
+                    </div>
+                ) : <p className="mypage-compare-muted">같은 직무의 다른 면접 기록이 없습니다.</p>}
+                {message && <p className="mypage-compare-muted" role="status">{message}</p>}
+                {comparison && (
+                    <>
+                        <div className="mypage-compare-scores">
+                            <div><span>이전 면접</span><strong>{scoreText(comparison.before.score)}</strong><small>{comparison.before.date}</small></div>
+                            <div><span>점수 변화</span><strong>{delta == null ? '—' : (delta > 0 ? '+' : '') + delta + '점'}</strong></div>
+                            <div><span>이후 면접</span><strong>{scoreText(comparison.after.score)}</strong><small>{comparison.after.date}</small></div>
+                        </div>
+                        <div className="mypage-compare-questions">
+                            {questions.map((item, index) => <button key={index} type="button"
+                                className={questionIndex === index ? 'active' : ''}
+                                onClick={() => setQuestionIndex(index)}>Q{index + 1}</button>)}
+                        </div>
+                        <h3>{beforeQuestion.text}</h3>
+                        <div className="mypage-compare-answers">
+                            <div><h4>이전 답변 · {scoreText(beforeQuestion.score)}</h4><p>{beforeQuestion.myAnswer || '답변 없음'}</p></div>
+                            <div><h4>이후 답변 · {scoreText(afterQuestion.score)}</h4><p>{afterQuestion.myAnswer || '답변 없음'}</p></div>
+                        </div>
+                    </>
+                )}
+            </section>
+        </div>
+    );
+}
+
+function MyPageContent({ isPreview, status }) {
 
     // 인증 상태
-    const { status } = useContext(AuthContext);
+    const navigate = useNavigate();
+    const canViewRecords = isPreview || status === 'authenticated';
+    const [compareId, setCompareId] = useState(null);
 
     // 현재 선택된 직무 필터
     const [selectedCategory, setSelectedCategory] = useState('전체');
@@ -163,40 +298,25 @@ function MyPage() {
     const [sortType, setSortType] = useState('latest');
 
     // 백엔드 데이터
-    const [member, setMember] = useState(null);
-    const [summary, setSummary] = useState(null);
-    const [interviewRecords, setInterviewRecords] = useState([]);
+    const [member, setMember] = useState(isPreview ? previewMember : null);
+    const [summary, setSummary] = useState(isPreview ? previewSummary : null);
+    const [interviewRecords, setInterviewRecords] = useState(isPreview ? previewRecords : []);
 
     // 면접 상세 데이터 캐시
-    const [detailCache, setDetailCache] = useState({});
+    const [detailCache, setDetailCache] = useState(isPreview ? previewDetails : {});
     const [detailLoading, setDetailLoading] = useState(false);
 
     // 로딩 및 오류 상태
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(!isPreview && status !== 'guest');
     const [error, setError] = useState('');
+    const [detailError, setDetailError] = useState('');
 
     // 마이페이지 데이터 조회
     useEffect(() => {
         let isMounted = true;
 
-        // 인증 복구가 끝날 때까지 대기
-        if (status === 'loading') {
-            return () => {
-                isMounted = false;
-            };
-        }
-
-        // 로그인하지 않은 상태에서는 API 호출하지 않음
-        if (status !== 'authenticated') {
-            setLoading(false);
-            setMember(null);
-            setSummary(null);
-            setInterviewRecords([]);
-
-            return () => {
-                isMounted = false;
-            };
-        }
+        // 미리보기 및 비로그인 상태에서는 실제 API를 호출하지 않는다.
+        if (isPreview || status !== 'authenticated') return;
 
         const fetchMyPageData = async () => {
             try {
@@ -264,7 +384,7 @@ function MyPage() {
             isMounted = false;
         };
 
-    }, [status]);
+    }, [status, isPreview]);
 
     // 실제 면접 기록에 존재하는 직무 목록
     const categories = [
@@ -308,10 +428,11 @@ function MyPage() {
 
     // 면접 상세 데이터 조회
     const fetchInterviewDetail = async (id) => {
-        if (detailCache[id]) return;
+        if (detailCache[id]) return detailCache[id];
 
         try {
             setDetailLoading(true);
+            setDetailError('');
 
             const detail = await apiRequest(
                 `/api/me/interviews/${id}`
@@ -332,10 +453,12 @@ function MyPage() {
                 ...prev,
                 [id]: answers
             }));
+            return answers;
 
         } catch (err) {
             console.error('면접 상세 조회 실패:', err);
-            setError('면접 상세 데이터를 불러오지 못했습니다.');
+            setDetailError('면접 상세 데이터를 불러오지 못했습니다.');
+            return null;
         } finally {
             setDetailLoading(false);
         }
@@ -350,6 +473,7 @@ function MyPage() {
         }
 
         setOpenId(id);
+        setDetailError('');
         setSelectedQuestion(0);
 
         await fetchInterviewDetail(id);
@@ -387,6 +511,7 @@ function MyPage() {
                         </p>
                     </div>
 
+                    {isPreview && <p className="mypage-preview-note">화면 테스트용 예시 데이터입니다. 실제 회원 기록이나 AI 평가가 아닙니다.</p>}
                     {/* 상단 프로필 및 통계 영역 */}
                     <section className="mypage-profile">
 
@@ -418,9 +543,8 @@ function MyPage() {
                                 <button
                                     type="button"
                                     aria-label="관심 직무 수정"
-                                    onClick={() => {
-                                        // 관심 직무 API 구현 후 연결
-                                    }}
+                                    title="관심 직무 수정 API 연동 예정"
+                                    disabled
                                 >
                                     <Pencil size={19} aria-hidden="true" />
                                 </button>
@@ -538,7 +662,7 @@ function MyPage() {
                                 </p>
                             )}
 
-                            {!loading && status !== 'authenticated' && (
+                            {!loading && !canViewRecords && (
                                 <p className="mypage-empty">
                                     로그인이 필요합니다.
                                 </p>
@@ -550,7 +674,7 @@ function MyPage() {
                                 </p>
                             )}
 
-                            {!loading && !error && status === 'authenticated' && sortedRecords.map((record) => {
+                            {!loading && !error && canViewRecords && sortedRecords.map((record) => {
 
                                 // 현재 기록의 펼침 상태
                                 const isOpen = openId === record.id;
@@ -620,6 +744,33 @@ function MyPage() {
                                                 </span>
 
                                             </button>
+
+                                            {isOpen && questions.length > 0 && (
+                                                <div className="mypage-record-actions">
+                                                    <button className="mypage-action-secondary" type="button"
+                                                        onClick={() => setCompareId(record.id)}>
+                                                        <GitCompare size={17} /> 기록 비교
+                                                    </button>
+                                                    <button className="mypage-action-primary" type="button"
+                                                        disabled={!isPreview}
+                                                        title={!isPreview ? '동일 질문 재출제 API 연동 후 사용할 수 있습니다.' : undefined}
+                                                        onClick={() => navigate('/interview/progress', {
+                                                            state: {
+                                                                settings: {
+                                                                    categoryName: record.category,
+                                                                    subcategoryName: 'React',
+                                                                    difficulty: 'intermediate',
+                                                                    difficultyLabel: '중급',
+                                                                    preview: true,
+                                                                    previewQuestions: questions.map(item => item.text),
+                                                                },
+                                                            },
+                                                        })}>
+                                                        <RotateCcw size={17} /> 재면접
+                                                    </button>
+                                                    {!isPreview && <small>재면접 API 연동 예정</small>}
+                                                </div>
+                                            )}
 
                                             {/* 기록이 펼쳐졌을 때 상세 출력 */}
                                             {isOpen && (
@@ -797,7 +948,7 @@ function MyPage() {
                                                 ) : (
 
                                                     <div className="mypage-empty">
-                                                        상세 면접 데이터가 없습니다.
+                                                        {detailError || '상세 면접 데이터가 없습니다.'}
                                                     </div>
 
                                                 )
@@ -813,7 +964,7 @@ function MyPage() {
                             {/* 면접 기록이 없을 때 */}
                             {!loading &&
                                 !error &&
-                                status === 'authenticated' &&
+                                canViewRecords &&
                                 sortedRecords.length === 0 && (
                                     <p className="mypage-empty">
                                         면접 기록이 없습니다.
@@ -827,8 +978,24 @@ function MyPage() {
                 </div>
 
             </main>
+            {compareId !== null && interviewRecords.some(item => item.id === compareId) && (
+                <ComparisonDialog
+                    record={interviewRecords.find(item => item.id === compareId)}
+                    questions={detailCache[compareId] ?? []}
+                    records={interviewRecords}
+                    loadDetail={fetchInterviewDetail}
+                    onClose={() => setCompareId(null)}
+                />
+            )}
         </>
     );
+}
+
+function MyPage() {
+    const { status } = useContext(AuthContext);
+    const location = useLocation();
+    const isPreview = ALLOW_MYPAGE_PREVIEW && new URLSearchParams(location.search).get('preview') === '1';
+    return <MyPageContent key={isPreview ? 'preview' : status} isPreview={isPreview} status={status} />;
 }
 
 export default MyPage;

@@ -14,6 +14,7 @@ import Notice from './pages/Notice';
 import InterviewSetup from './pages/InterviewSetup';
 import Interview from './pages/Interview';
 import InterviewResult from './pages/InterviewResult';
+import InterviewAnalysis from './pages/InterviewAnalysis';
 
 function App() {
     return (
@@ -52,6 +53,9 @@ function App() {
 
                     {/* 면접 결과화면 */}
                     <Route path="/interview/result" element={<InterviewResult />} />
+
+                    {/* AI 분석 대기화면 */}
+                    <Route path="/interview/analysis" element={<InterviewAnalysis />} />
 
                 </Routes>
             </BrowserRouter>
