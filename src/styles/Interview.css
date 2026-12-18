@@ -1,0 +1,227 @@
+.interview-page {
+    --iv-bg: #14152b;
+    --iv-card: #1b1c32;
+    --iv-input: #262740;
+    --iv-border: #4b4969;
+    --iv-text: #f7f5ff;
+    --iv-muted: #b4b1c9;
+    --iv-accent: #a46bff;
+    min-height: calc(100vh - 70px);
+    background: var(--iv-bg);
+    color: var(--iv-text);
+    padding: 30px 26px 50px;
+}
+
+[data-theme="light"] .interview-page {
+    --iv-bg: #f3f2fa;
+    --iv-card: #fff;
+    --iv-input: #f7f6fc;
+    --iv-border: #dcd9ea;
+    --iv-text: #17172c;
+    --iv-muted: #66647e;
+    --iv-accent: #7948e9;
+}
+
+/* 진행 단계 */
+.interview-steps {
+    display: flex; max-width: 700px; margin: 0 auto 34px;
+}
+.interview-step { flex: 1; position: relative; text-align: center; color: var(--iv-muted); }
+.interview-step:not(:last-child)::after {
+    content: ''; position: absolute; top: 19px; left: calc(50% + 24px);
+    width: calc(100% - 48px); height: 2px; background: var(--iv-border);
+}
+.interview-step:first-child::after { background: var(--iv-accent); }
+.interview-step > span {
+    display: grid; place-items: center; margin: 0 auto 9px;
+    width: 40px; height: 40px; border-radius: 50%; background: var(--iv-input);
+    color: var(--iv-muted); font-weight: 700;
+}
+.interview-step.is-active > span { background: #8e55ef; color: white; }
+.interview-step.is-active p { color: var(--iv-text); font-weight: 600; }
+.interview-step p { font-size: 14px; }
+
+.interview-card {
+    max-width: 1200px; margin: 0 auto; padding: 24px 36px 30px;
+    background: var(--iv-card); border: 1px solid var(--iv-border); border-radius: 22px;
+}
+
+.interview-top {
+    display: grid; grid-template-columns: 1fr auto 1fr; gap: 20px;
+    align-items: center; padding-bottom: 20px; border-bottom: 1px solid var(--iv-border);
+}
+.interview-category {
+    justify-self: start; padding: 11px 15px; border-radius: 12px; font-size: 16px;
+    font-weight: 600; background: rgba(147, 95, 239, .25);
+}
+.interview-timer {
+    display: flex; align-items: center; justify-content: center; gap: 12px;
+    min-width: 200px; padding: 12px 22px; border: 2px solid var(--iv-accent); border-radius: 99px;
+}
+.interview-timer strong { font-size: 30px; font-variant-numeric: tabular-nums; }
+.interview-timer.is-urgent { border-color: #ef7186; color: #ef7186; }
+.interview-progress { display: flex; align-items: center; justify-content: flex-end; gap: 12px; white-space: nowrap; }
+.interview-progress-track { width: min(165px, 45%); height: 11px; border-radius: 20px; background: var(--iv-border); }
+.interview-progress-track > span { display: block; height: 100%; background: var(--iv-accent); border-radius: inherit; transition: width .2s; }
+
+.interview-question { display: flex; gap: 23px; align-items: flex-start; padding: 24px 0 18px; min-height: 96px; }
+.interview-question-icon {
+    display: grid; place-items: center; flex-shrink: 0; width: 55px; height: 55px;
+    border-radius: 13px; background: rgba(147, 95, 239, .18); color: var(--iv-accent);
+    font-size: 33px; font-weight: 700;
+}
+.interview-question h1 { font-size: clamp(20px, 2.2vw, 29px); line-height: 1.55; overflow-wrap: anywhere; }
+.interview-demo-label { color: var(--iv-muted); font-size: 12px; margin: 0 0 12px; }
+
+.interview-tabs { display: flex; }
+.interview-tabs button {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    min-width: 170px; min-height: 48px; padding: 10px 18px;
+    color: var(--iv-muted); background: var(--iv-input);
+    border: 1px solid var(--iv-border); border-radius: 13px 13px 0 0;
+    font: inherit; font-weight: 600; cursor: pointer;
+}
+.interview-tabs button.is-active {
+    color: var(--iv-text); border-color: var(--iv-accent); background: rgba(147, 95, 239, .18);
+}
+.interview-answer { padding: 15px; border: 1px solid var(--iv-border); border-radius: 0 14px 14px 14px; background: var(--iv-input); }
+.interview-text-box {
+    display: flex; flex-direction: column; border: 1px solid var(--iv-border);
+    border-radius: 12px; padding: 16px 16px 10px;
+}
+.interview-text-box:focus-within { border-color: var(--iv-accent); }
+.interview-text-box textarea {
+    width: 100%; min-height: 156px; resize: vertical; border: none; outline: none;
+    color: var(--iv-text); background: transparent; font: inherit; font-size: 16px; line-height: 1.7;
+}
+.interview-text-box textarea::placeholder { color: var(--iv-muted); }
+.interview-text-box > span { align-self: flex-end; font-size: 13px; color: var(--iv-muted); }
+
+.interview-answer-bottom { min-height: 45px; display: flex; align-items: center; gap: 18px; margin-top: 12px; flex-wrap: wrap; }
+.interview-record {
+    display: flex; align-items: center; gap: 9px; padding: 9px 17px;
+    border: 1px solid var(--iv-accent); border-radius: 12px;
+    color: var(--iv-text); background: rgba(147, 95, 239, .2); font: inherit; cursor: pointer;
+}
+.interview-record.is-recording { color: #ff9fac; border-color: #ef7186; }
+.interview-wave { display: flex; align-items: center; justify-content: center; gap: 4px; height: 32px; }
+.interview-wave i { display: block; width: 3px; background: var(--iv-accent); border-radius: 2px; opacity: .45; }
+.interview-wave.is-recording i { animation: interview-wave .75s ease-in-out infinite alternate; opacity: 1; }
+@keyframes interview-wave { from { transform: scaleY(.3); } to { transform: scaleY(1); } }
+
+.interview-time-note { margin-left: auto; display: flex; align-items: center; gap: 8px; color: var(--iv-muted); font-size: 13px; }
+.interview-voice-status { margin: 9px 0; color: var(--iv-muted); font-size: 13px; overflow-wrap: anywhere; }
+.interview-voice-status.is-error { color: #ef7186; }
+.interview-actions {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 27px;
+}
+.interview-actions > div { display: flex; gap: 12px; }
+.interview-primary, .interview-secondary {
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    min-height: 48px; padding: 10px 19px; border-radius: 11px; font: inherit;
+    font-weight: 600; cursor: pointer; transition: filter .2s;
+}
+.interview-secondary { color: var(--iv-text, #f7f5ff); background: transparent; border: 1px solid var(--iv-border, #4b4969); }
+.interview-primary { color: #fff; border: 1px solid #a46bff; background: linear-gradient(100deg, #a26aff, #7841e8); }
+.interview-primary:hover:not(:disabled), .interview-secondary:hover:not(:disabled) { filter: brightness(1.18); }
+.interview-page button:disabled { opacity: .42; cursor: not-allowed; }
+.interview-page button:focus-visible, .interview-modal button:focus-visible { outline: 2px solid #a46bff; outline-offset: 3px; }
+
+/* 면접중단팝업 */
+.interview-modal-overlay {
+    position: fixed; inset: 0; z-index: 1000; background: rgba(5, 6, 18, .73);
+    display: grid; place-items: center; padding: 20px;
+}
+.interview-modal {
+    position: relative; width: min(100%, 620px); padding: 38px 36px;
+    text-align: center; color: #f7f5ff; background: #22233a;
+    border: 1px solid #a46bff; border-radius: 23px; box-shadow: 0 25px 70px rgba(0,0,0,.35);
+}
+.interview-modal-close {
+    position: absolute; right: 17px; top: 17px; border: none; background: transparent; color: white; cursor: pointer;
+}
+.interview-modal-icon {
+    display: grid; place-items: center; width: 68px; height: 68px; margin: 0 auto 18px;
+    border-radius: 17px; background: rgba(241, 107, 128, .15); color: #fb8293;
+}
+.interview-modal h2 { font-size: 26px; }
+.interview-modal p { margin: 15px 0 28px; color: #d3d0e4; line-height: 1.7; }
+.interview-modal-buttons { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.interview-finished {
+    max-width: 600px; margin: 60px auto; padding: 40px 26px; text-align: center;
+    border: 1px solid var(--iv-border); border-radius: 20px; background: var(--iv-card);
+}
+.interview-finished > svg { color: var(--iv-accent); }
+.interview-finished > h1 { margin: 15px 0; }
+.interview-finished > p { margin: 12px 0; }
+.interview-finished > button { margin-top: 18px; }
+.interview-finished .interview-modal-buttons { margin-top: 22px; }
+
+.interview-follow-up-badge {
+    display: inline-block; margin-bottom: 8px; padding: 4px 10px; border-radius: 99px;
+    font-size: 13px; font-weight: 700; color: #fff; background: #8e55ef;
+}
+.interview-notice {
+    display: flex; align-items: center; gap: 8px; margin: 0 0 12px;
+    color: var(--iv-accent); font-size: 14px; font-weight: 600;
+}
+.interview-waiting {
+    display: flex; align-items: center; gap: 10px; min-height: 45px; margin-top: 12px;
+    color: var(--iv-text); font-size: 15px;
+}
+.interview-spin { animation: interview-spin 1s linear infinite; }
+@keyframes interview-spin { to { transform: rotate(360deg); } }
+@media (max-width: 760px) {
+    .interview-page { padding: 20px 12px 35px; }
+    .interview-card { padding: 18px 14px; }
+    .interview-top { grid-template-columns: 1fr 1fr; gap: 12px; }
+    .interview-timer { min-width: 0; padding: 8px 10px; }
+    .interview-timer strong { font-size: 25px; }
+    .interview-progress { grid-column: 1 / -1; justify-content: space-between; }
+    .interview-progress-track { width: 60%; }
+    .interview-question { gap: 12px; }
+    .interview-question-icon { width: 40px; height: 40px; font-size: 25px; }
+    .interview-tabs button { min-width: 0; flex: 1; font-size: 14px; padding: 9px; }
+    .interview-actions { flex-direction: column; align-items: stretch; }
+    .interview-actions > div { justify-content: space-between; }
+    .interview-actions > div > button { flex: 1; font-size: 14px; padding: 8px; }
+    .interview-modal { padding: 30px 18px; }
+    .interview-modal h2 { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .interview-wave.is-recording i { animation: none; }
+    .interview-spin { animation: none; }
+}
+
+/* 라이트모드 면접 중단 팝업 */
+[data-theme="light"] .interview-modal {
+    background-color: #FFFFFF;
+    color: #17172E;
+    border-color: #DCD9EA;
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.18);
+}
+
+[data-theme="light"] .interview-modal-close {
+    color: #64748B;
+}
+
+[data-theme="light"] .interview-modal p {
+    color: #64748B;
+}
+
+[data-theme="light"] .interview-modal-icon {
+    background-color: #FDE8EB;
+    color: #DC2626;
+}
+
+[data-theme="light"] .interview-modal .interview-secondary {
+    color: #17172E;
+    border-color: #DCD9EA;
+}
+
+/* 라이트모드 타이머 및 오류 상태 */
+[data-theme="light"] .interview-timer.is-urgent,
+[data-theme="light"] .interview-record.is-recording,
+[data-theme="light"] .interview-voice-status.is-error {
+    color: #DC2626;
+}

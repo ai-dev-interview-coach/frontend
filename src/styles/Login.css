@@ -1,7 +1,8 @@
 /* 로그인 페이지 전체 배경 */
 .login-page {
     width: 100%;
-    min-height: 100vh;
+    /* 헤더 높이를 뺀 첫 화면을 채움 */
+    min-height: calc(100vh - 68px);
 
     display: flex;
     justify-content: center;
@@ -298,4 +299,79 @@
 .login-submit-btn:disabled {
     opacity: 0.6;
     cursor: not-allowed;
+}
+
+/* 로그인 페이지 다크모드 */
+[data-theme="dark"] .login-page {
+    background: #0B1120;
+    color: #F3F4F6;
+}
+
+/* 로그인 카드 */
+[data-theme="dark"] .login-card {
+    background-color: #171F30;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+}
+
+/* 로고 및 서비스명 */
+[data-theme="dark"] .login-logo-text h1 {
+    color: #F3F4F6;
+}
+
+[data-theme="dark"] .login-logo-text span {
+    color: #ADB5C5;
+}
+
+/* 제목 양쪽 장식선 */
+[data-theme="dark"] .login-title::before,
+[data-theme="dark"] .login-title::after {
+    background-color: #504477;
+}
+
+/* 입력창 */
+[data-theme="dark"] .login-input-box {
+    background-color: #111827;
+    border-color: #374151;
+}
+
+[data-theme="dark"] .login-input-box input {
+    color: #F3F4F6;
+}
+
+[data-theme="dark"] .login-input-box input::placeholder {
+    color: #ADB5C5;
+}
+
+[data-theme="dark"] .login-input-box:focus-within {
+    border-color: #A08CFF;
+}
+
+/* 이메일, 자물쇠, 비밀번호 아이콘 */
+[data-theme="dark"] .login-input-box img {
+    filter: invert(1);
+    opacity: 0.75;
+}
+
+/* 회원가입 안내 */
+[data-theme="dark"] .login-signup {
+    color: #ADB5C5;
+}
+
+[data-theme="dark"] .login-signup a {
+    color: #A08CFF;
+}
+
+/* 소셜 로그인 구분선 */
+[data-theme="dark"] .login-divider {
+    color: #ADB5C5;
+}
+
+[data-theme="dark"] .login-divider::before,
+[data-theme="dark"] .login-divider::after {
+    background-color: #374151;
+}
+
+/* 오류 메시지 */
+[data-theme="dark"] .login-error {
+    color: #FF8795;
 }

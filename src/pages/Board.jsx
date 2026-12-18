@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useContext, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+
 import {
     MessageCircle,
     FileText,
@@ -7,17 +8,21 @@ import {
     Lightbulb,
     Search,
     Pencil,
+    Eye,
+    UserRound,
     ChevronLeft,
     ChevronRight
 } from 'lucide-react';
 
 import Header from '../components/Header';
+import { AuthContext } from '../contexts/AuthContext';
 import '../styles/Board.css';
+import { apiRequest } from '../services/apiClient';
 
-// 백엔드 API 주소 (.env.local의 VITE_API_BASE_URL)
-const API = import.meta.env.VITE_API_BASE_URL;
+// ========================================
+// 1. 게시판 카테고리
+// ========================================
 
-// 게시판 카테고리 (type은 백엔드 BoardType 값)
 const categories = [
     { name: '정보용', type: 'INFO', icon: FileText },
     { name: '소통용', type: 'COMMUNITY', icon: Users },
@@ -26,83 +31,96 @@ const categories = [
 
 function Board() {
 
-    const navigate = useNavigate();
+    // ========================================
+    // 2. 로그인 정보 및 상태 관리
+    // ========================================
 
-    // 선택한 카테고리 (상세 화면에서 돌아올 때 주소의 category 사용)
-    const [selectedCategory, setSelectedCategory] = useState(() => {
+    const { isAuthenticated } = useContext(AuthContext);
+
+    const [category, setCategory] = useState(() => {
         const selected = new URLSearchParams(window.location.search).get('category');
-        return categories.some(c => c.name === selected) ? selected : '정보용';
+        return categories.some(item => item.name === selected) ? selected : '정보용';
     });
-
-    // 검색어
     const [keyword, setKeyword] = useState('');
+    const [page, setPage] = useState(1);
 
-    // 정렬, 내 글 보기 (백엔드 구현 후 조회 조건에 연결)
-    const [sort, setSort] = useState('latest');
-    const [myPostsOnly, setMyPostsOnly] = useState(false);
+    const [result, setResult] = useState(null);
+    const [retry, setRetry] = useState(0);
+    const pageSize = 5;
+    const search = keyword.trim();
+    const requestKey = JSON.stringify([category, search, page, retry]);
 
-    // 현재 페이지 번호
-    const [currentPage, setCurrentPage] = useState(1);
+    // ========================================
+    // 3. 카테고리 변경
+    // ========================================
 
-    // 한 페이지에 출력할 게시글 개수
-    const postsPerPage = 3;
+    function changeCategory(name) {
+        setCategory(name);
+        setPage(1);
+    }
 
-    // 서버에서 받아온 게시글과 전체 페이지 수
-    const [posts, setPosts] = useState([]);
-    const [totalPages, setTotalPages] = useState(0);
+    // ========================================
+    // 4. 서버 게시글 조회 (카테고리, 검색, 페이지)
+    // ========================================
 
-    // 카테고리, 페이지, 검색어가 바뀔 때마다 서버에서 목록 조회
     useEffect(() => {
-        const controller = new AbortController();
-        const type = categories.find(c => c.name === selectedCategory).type;
+        let active = true;
+        const type = categories.find(item => item.name === category).type;
         const params = new URLSearchParams({
             boardType: type,
-            page: currentPage - 1,   // 서버 페이지는 0부터 시작
-            size: postsPerPage
+            page: String(page - 1),
+            size: String(pageSize)
         });
-        if (keyword) params.set('keyword', keyword);
+        if (search) params.set('keyword', search);
 
-        fetch(`${API}/api/boards?${params}`, { signal: controller.signal })
-            .then(res => {
-                if (!res.ok) throw new Error(res.status);
-                return res.json();
-            })
+        apiRequest(`/api/boards?${params}`, { auth: false })
             .then(data => {
-                setPosts(data.content);
-                setTotalPages(data.totalPages);
+                if (!active) return;
+                if (!Array.isArray(data?.content)) {
+                    throw new Error('게시글 응답 형식이 올바르지 않습니다.');
+                }
+                const total = Math.max(1, Number(data.totalPages) || 0);
+                if (page > total) {
+                    setPage(total);
+                    return;
+                }
+                setResult({ key: requestKey, data, error: null });
             })
-            .catch(err => {
-                if (err.name !== 'AbortError') console.error(err);
+            .catch(error => {
+                if (active) {
+                    setResult({ key: requestKey, data: null, error: error.message || '게시글을 불러오지 못했습니다.' });
+                }
             });
 
-        // 이전 요청이 늦게 도착해 화면을 덮어쓰지 않도록 취소
-        return () => controller.abort();
-    }, [selectedCategory, currentPage, keyword]);
+        // 이전 요청이 늦게 도착해 새 목록을 덮어쓰지 않도록 처리
+        return () => { active = false; };
+    }, [category, search, page, pageSize, requestKey]);
 
-    // 카테고리 변경
-    function changeCategory(category) {
-        setSelectedCategory(category);
-        setKeyword('');
-        setCurrentPage(1);
-    }
+    // ========================================
+    // 5. 페이지네이션
+    // ========================================
 
-    // 검색어 변경
-    function handleSearch(e) {
-        setKeyword(e.target.value);
-        setCurrentPage(1);
-    }
+    const loading = result?.key !== requestKey;
+    const error = loading ? null : result.error;
+    const visiblePosts = loading ? [] : (result.data?.content ?? []);
+    const totalPages = loading ? 1 : Math.max(1, Number(result.data?.totalPages) || 0);
+    const currentPage = page;
+
+    // ========================================
+    // 6. 화면 구성
+    // ========================================
 
     return (
         <>
             <Header />
 
-            <main className="board">
+            <main className="board-page">
                 <div className="board-container">
 
                     {/* 게시판 제목 */}
                     <section className="board-heading">
                         <div className="board-heading-icon">
-                            <MessageCircle size={36} />
+                            <MessageCircle size={32} />
                         </div>
 
                         <div>
@@ -111,187 +129,185 @@ function Board() {
                         </div>
                     </section>
 
-                    {/* 카테고리 탭 */}
+                    {/* 카테고리 */}
                     <div className="board-tabs">
-                        {categories.map(category => {
-                            const Icon = category.icon;
-
-                            return (
-                                <button
-                                    key={category.name}
-                                    type="button"
-                                    className={
-                                        selectedCategory === category.name
-                                            ? 'board-tab active'
-                                            : 'board-tab'
-                                    }
-                                    onClick={() =>
-                                        changeCategory(category.name)
-                                    }
-                                >
-                                    <Icon size={24} />
-                                    {category.name}
-                                </button>
-                            );
-                        })}
+                        {categories.map(({ name, icon: Icon }) => (
+                            <button
+                                key={name}
+                                type="button"
+                                className={category === name ? 'active' : ''}
+                                onClick={() => changeCategory(name)}
+                            >
+                                <Icon size={22} />
+                                {name}
+                            </button>
+                        ))}
                     </div>
 
-                    {/* 검색창 및 글 작성 버튼 */}
+                    {/* 검색 및 필터 */}
                     <div className="board-toolbar">
 
                         <div className="board-filters">
+
                             <select
                                 aria-label="게시글 정렬"
-                                value={sort}
-                                onChange={e => setSort(e.target.value)}
+                                value="latest"
+                                disabled
+                                title="현재 서버는 최신순만 지원합니다."
                             >
                                 <option value="latest">최신순</option>
-                                <option value="likes">좋아요순</option>
+                                <option value="likes" disabled>좋아요순 (준비 중)</option>
                             </select>
 
                             <label className="board-my-posts">
                                 <input
                                     type="checkbox"
-                                    checked={myPostsOnly}
-                                    onChange={e => setMyPostsOnly(e.target.checked)}
+                                    checked={false}
+                                    disabled
+                                    title="내 글 필터는 서버 연동 후 지원합니다."
                                 />
                                 내가 쓴 글만 보기
                             </label>
+
                         </div>
 
-                        <div className="board-search">
-                            <Search size={24} />
+                        <div className="board-actions">
 
-                            <input
-                                type="search"
-                                placeholder="게시글 검색"
-                                aria-label="게시글 검색"
-                                value={keyword}
-                                onChange={handleSearch}
-                            />
+                            <div className="board-search">
+                                <Search size={20} />
+
+                                <input
+                                    type="search"
+                                    aria-label="게시글 검색"
+                                    placeholder="게시글 검색"
+                                    value={keyword}
+                                    onChange={e => {
+                                        setKeyword(e.target.value);
+                                        setPage(1);
+                                    }}
+                                />
+                            </div>
+
+                            <Link
+                                to={isAuthenticated
+                                    ? '/board/write'
+                                    : '/login'}
+                                className="board-write-button"
+                            >
+                                <Pencil size={20} />
+                                글 작성
+                            </Link>
+
                         </div>
-
-                        {/* 비로그인 상태면 BoardWrite에서 로그인으로 이동 */}
-                        <button
-                            type="button"
-                            className="board-write-btn"
-                            onClick={() => navigate('/board/write')}
-                        >
-                            <Pencil size={22} />
-                            글 작성
-                        </button>
 
                     </div>
 
                     {/* 게시글 목록 */}
-                    <div className="board-table-wrapper">
-                        <table className="board-table">
+                    <section className="board-list">
 
-                            <thead>
-                                <tr>
-                                    <th>제목</th>
-                                    <th>작성자</th>
-                                    <th>조회</th>
-                                    <th>작성일</th>
-                                </tr>
-                            </thead>
-
-                            <tbody>
-                                {posts.map(post => (
-                                    <tr
-                                        key={post.id}
-                                        onClick={() => navigate(`/board/${post.id}`)}
-                                        style={{ cursor: 'pointer' }}
-                                    >
-
-                                        <td>
-                                            <div className="board-post-title">
-
-                                                <span className="board-post-icon">
-                                                    <FileText size={20} />
-                                                </span>
-
-                                                <span>{post.title}</span>
-
-                                            </div>
-                                        </td>
-
-                                        <td>{post.nickName}</td>
-                                        <td>{post.viewCount}</td>
-                                        <td>
-                                            {post.createdAt
-                                                .substring(0, 10)
-                                                .replaceAll('-', '.')}
-                                        </td>
-
-                                    </tr>
-                                ))}
-
-                                {/* 검색 결과가 없는 경우 */}
-                                {posts.length === 0 && (
-                                    <tr>
-                                        <td
-                                            colSpan={4}
-                                            className="board-empty"
-                                        >
-                                            게시글이 없습니다.
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-
-                        </table>
-                    </div>
-
-                    {/* 페이지네이션 */}
-                    {totalPages > 0 && (
-                        <div className="board-pagination">
-
-                            {/* 이전 페이지 */}
-                            <button
-                                type="button"
-                                aria-label="이전 페이지"
-                                disabled={currentPage === 1}
-                                onClick={() =>
-                                    setCurrentPage(currentPage - 1)
-                                }
-                            >
-                                <ChevronLeft size={22} />
-                            </button>
-
-                            {/* 페이지 번호 */}
-                            {Array.from(
-                                { length: totalPages },
-                                (_, index) => index + 1
-                            ).map(page => (
-                                <button
-                                    key={page}
-                                    type="button"
-                                    className={
-                                        currentPage === page
-                                            ? 'active'
-                                            : ''
-                                    }
-                                    onClick={() => setCurrentPage(page)}
-                                >
-                                    {page}
+                        {loading ? (
+                            <div className="board-empty" role="status">
+                                게시글을 불러오는 중입니다.
+                            </div>
+                        ) : error ? (
+                            <div className="board-empty" role="alert">
+                                <p>{error}</p>
+                                <button type="button" className="board-write-button" onClick={() => setRetry(value => value + 1)}>
+                                    다시 시도
                                 </button>
-                            ))}
+                            </div>
+                        ) : visiblePosts.length === 0 ? (
+                            <div className="board-empty">
+                                게시글이 없습니다.
+                            </div>
+                        ) : (
+                            visiblePosts.map(post => (
 
-                            {/* 다음 페이지 */}
+                                <Link
+                                    key={post.id}
+                                    to={`/board/${post.id}`}
+                                    className="board-post"
+                                >
+
+                                    <div className="board-post-icon">
+                                        <FileText size={30} />
+                                    </div>
+
+                                    <div className="board-post-content">
+
+                                        <h2>{post.title}</h2>
+
+                                        {post.content && <p>{post.content}</p>}
+
+                                        <div className="board-tags">
+                                            <span>{category}</span>
+                                        </div>
+
+                                    </div>
+
+                                    <div className="board-post-meta">
+
+                                        <div className="board-author">
+                                            <UserRound size={19} />
+                                            {post.nickName}
+                                        </div>
+
+                                        <span className="board-date">
+                                            {post.createdAt?.slice(0, 10).replaceAll('-', '.') ?? ''}
+                                        </span>
+
+                                        <span className="board-count" aria-label={`조회수 ${post.viewCount}회`}>
+                                            <Eye size={23} />
+                                            {post.viewCount}
+                                        </span>
+
+                                    </div>
+
+                                </Link>
+                            ))
+                        )}
+
+                    </section>
+
+                    {/* 페이지 이동 */}
+                    <div className="board-pagination">
+
+                        <button
+                            type="button"
+                            aria-label="이전 페이지"
+                            disabled={loading || !!error || currentPage <= 1}
+                            onClick={() => setPage(currentPage - 1)}
+                        >
+                            <ChevronLeft size={20} />
+                        </button>
+
+                        {Array.from(
+                            { length: totalPages },
+                            (_, index) => index + 1
+                        ).map(number => (
+
                             <button
+                                key={number}
                                 type="button"
-                                aria-label="다음 페이지"
-                                disabled={currentPage === totalPages}
-                                onClick={() =>
-                                    setCurrentPage(currentPage + 1)
-                                }
+                                className={currentPage === number ? 'active' : ''}
+                                disabled={loading || !!error}
+                                onClick={() => setPage(number)}
                             >
-                                <ChevronRight size={22} />
+                                {number}
                             </button>
 
-                        </div>
-                    )}
+                        ))}
+
+                        <button
+                            type="button"
+                            aria-label="다음 페이지"
+                            disabled={loading || !!error || currentPage >= totalPages}
+                            onClick={() => setPage(currentPage + 1)}
+                        >
+                            <ChevronRight size={20} />
+                        </button>
+
+                    </div>
 
                 </div>
             </main>

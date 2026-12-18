@@ -1,0 +1,184 @@
+/* 공지사항 목록 이동 */
+.notice-detail-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: var(--notice-subtext);
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.notice-detail-back:hover {
+    color: var(--notice-accent-text);
+}
+
+/* 공지사항 상세 카드 */
+.notice-detail-card {
+    padding: 32px;
+    background-color: var(--notice-surface);
+    border: 1px solid var(--notice-border);
+    border-radius: 12px;
+}
+
+/* 제목 및 관리자 버튼 영역 */
+.notice-detail-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+}
+
+.notice-detail-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    min-width: 0;
+}
+
+.notice-detail-title h2 {
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* 관리자 전용 수정 및 삭제 버튼 */
+.notice-detail-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 10px;
+}
+
+.notice-detail-actions button,
+.notice-detail-bottom button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    min-height: 42px;
+    padding: 10px 18px;
+    border-radius: 8px;
+    border: 1px solid var(--notice-border);
+    background-color: transparent;
+    color: var(--notice-text);
+    font: inherit;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.15s;
+}
+
+.notice-detail-actions button:active,
+.notice-detail-bottom button:active {
+    transform: scale(0.97);
+}
+
+.notice-detail-edit:hover,
+.notice-detail-bottom button:hover {
+    background-color: var(--notice-hover);
+    border-color: var(--notice-accent);
+}
+
+.notice-detail-actions .notice-detail-delete {
+    border-color: #EF7777;
+    color: #EF7777;
+}
+
+.notice-detail-delete:hover {
+    background-color: rgba(239, 119, 119, 0.12);
+}
+
+/* 작성자, 작성일, 조회수 */
+.notice-detail-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 18px;
+    padding-bottom: 26px;
+    border-bottom: 1px solid var(--notice-border);
+    color: var(--notice-subtext);
+    font-size: 14px;
+}
+
+.notice-detail-divider {
+    width: 1px;
+    height: 15px;
+    background-color: var(--notice-border);
+}
+
+.notice-detail-views {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+/* 공지사항 본문 */
+.notice-detail-content {
+    min-height: 230px;
+    padding-top: 32px;
+    font-size: 17px;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* 하단 목록 버튼 */
+.notice-detail-bottom {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 24px;
+}
+
+/* 라이트모드 삭제 버튼 */
+[data-theme="light"] .notice-detail-actions .notice-detail-delete {
+    color: #DC2626;
+    border-color: #DC2626;
+}
+
+/* 모바일 반응형 */
+@media (max-width: 768px) {
+    .notice-detail-card {
+        padding: 20px;
+    }
+
+    .notice-detail-heading {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 16px;
+    }
+
+    .notice-detail-title h2 {
+        font-size: 21px;
+    }
+
+    .notice-detail-actions {
+        justify-content: flex-end;
+    }
+
+    .notice-detail-actions button {
+        min-height: 38px;
+        padding: 8px 14px;
+        font-size: 13px;
+    }
+
+    .notice-detail-meta {
+        gap: 10px;
+        font-size: 12px;
+        padding-bottom: 20px;
+    }
+
+    .notice-detail-content {
+        min-height: 200px;
+        padding-top: 24px;
+        font-size: 15px;
+    }
+
+    .notice-detail-bottom button {
+        width: 100%;
+    }
+}

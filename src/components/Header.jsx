@@ -1,75 +1,121 @@
 import '../styles/Header.css';
 import logo from '../assets/icons/logo.png';
 
-// 변경: Link 추가
-import { useNavigate, Link } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate, Link, NavLink } from 'react-router-dom';
+import { Menu, X, Sun, Moon, LogOut } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useTheme } from '../contexts/ThemeContext';
+
+// 상단 내비게이션 메뉴 (end: 하위 경로에서는 활성화하지 않음)
+const NAV_ITEMS = [
+    { to: '/', label: '홈', end: true },
+    { to: '/interview', label: '면접보기' },
+    { to: '/board', label: '게시판' },
+    { to: '/notice', label: '공지사항' },
+];
 
 function Header() {
     const navigate = useNavigate();
     const { user, status, logout } = useAuth();
 
+    // 모바일에서 메뉴 펼침 여부
+    const [menuOpen, setMenuOpen] = useState(false);
+    const { theme, toggleTheme } = useTheme();
+
+    function closeMenu() {
+        setMenuOpen(false);
+    }
+
     async function handleLogout() {
+        closeMenu();
         await logout();
         navigate('/');
     }
 
+    const nickname = user?.nickname ?? '';
+
     return (
-        <header className="header">
+        <header className={menuOpen ? 'header is-open' : 'header'}>
+            <div className="header-inner">
 
-            {/* 변경: 로고와 서비스명 전체 클릭 시 홈 이동 */}
-            <Link to="/" className="header-logo">
-                <img src={logo} alt="InterMate 로고" />
-                <span>InterMate</span>
-            </Link>
+                {/* 로고와 서비스명 클릭 시 홈 이동 */}
+                <Link to="/" className="header-logo" onClick={closeMenu}>
+                    <img src={logo} alt="" />
+                    <span>InterMate</span>
+                </Link>
 
-            <nav className="header-menu">
-                <a href="/">홈</a>
-                <a href="/interview">면접보기</a>
-                <a href="/board">게시판</a>
-            </nav>
-
-            <div className="header-login">
-
-                {/* 다크·라이트 모드 전환 버튼 */}
-                <button className="header-theme-btn" type="button">
-                    ☀
+                {/* 모바일 메뉴 열기·닫기 버튼 */}
+                <button
+                    className="header-toggle"
+                    type="button"
+                    aria-label={menuOpen ? '메뉴 닫기' : '메뉴 열기'}
+                    aria-expanded={menuOpen}
+                    onClick={() => setMenuOpen((open) => !open)}
+                >
+                    {menuOpen ? <X size={22} /> : <Menu size={22} />}
                 </button>
 
-                {status === 'authenticated' ? (
-                    <>
-                        <Link to="/mypage" className="header-user-name">
-                            {user?.nickname}님
-                        </Link>
-
-                        <button
-                            className="header-login-btn"
-                            type="button"
-                            onClick={handleLogout}
+                <nav className="header-menu" aria-label="주요 메뉴">
+                    {NAV_ITEMS.map(({ to, label, end }) => (
+                        <NavLink
+                            key={to}
+                            to={to}
+                            end={end}
+                            className={({ isActive }) => (isActive ? 'header-menu-link is-active' : 'header-menu-link')}
+                            onClick={closeMenu}
                         >
-                            로그아웃
-                        </button>
-                    </>
-                ) : status === 'guest' ? (
-                    <>
-                        <button
-                            className="header-login-btn"
-                            type="button"
-                            onClick={() => navigate('/login')}
-                        >
-                            로그인
-                        </button>
+                            {label}
+                        </NavLink>
+                    ))}
+                </nav>
 
-                        <button
-                            className="header-signup-btn"
-                            type="button"
-                            onClick={() => navigate('/signup')}
-                        >
-                            회원가입
-                        </button>
-                    </>
-                ) : null}
+                <div className="header-actions">
 
+                    {/* 다크·라이트 모드 전환 버튼 */}
+                    <button
+                        className="header-theme-btn"
+                        type="button"
+                        onClick={toggleTheme}
+                        aria-label={theme === 'dark'
+                            ? '라이트모드 전환'
+                            : '다크모드 전환'}
+                        title={theme === 'dark'
+                            ? '라이트모드 전환'
+                            : '다크모드 전환'}
+                    >
+                        {theme === 'dark'
+                            ? <Sun size={20} />
+                            : <Moon size={20} />
+                        }
+                    </button>
+
+                    {status === 'authenticated' ? (
+                        <>
+                            <Link to="/mypage" className="header-user" onClick={closeMenu}>
+                                <span className="header-user-avatar" aria-hidden="true">
+                                    {nickname.charAt(0) || '?'}
+                                </span>
+                                <span className="header-user-name">{nickname}님</span>
+                            </Link>
+
+                            <button className="header-btn header-btn-ghost" type="button" onClick={handleLogout}>
+                                <LogOut size={16} aria-hidden="true" />
+                                로그아웃
+                            </button>
+                        </>
+                    ) : status === 'guest' ? (
+                        <>
+                            <Link to="/login" className="header-btn header-btn-ghost" onClick={closeMenu}>
+                                로그인
+                            </Link>
+                            <Link to="/signup" className="header-btn header-btn-primary" onClick={closeMenu}>
+                                회원가입
+                            </Link>
+                        </>
+                    ) : null}
+
+                </div>
             </div>
         </header>
     );

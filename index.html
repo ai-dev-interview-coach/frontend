@@ -4,9 +4,21 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>InterMate</title>
+
+    <!-- 파비콘 (브라우저 탭·북마크·홈 화면 아이콘) -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta name="theme-color" content="#0B1120">
 </head>
 <body>
+    <!-- 리액트 화면이 출력될 공간 -->
+    <!-- 그냥 div 안에 id 가 root 인 거를 띄워주는거엿음; -->
     <div id="root"></div>
+    <!-- script :  JavaScript 파일 실행 -->
+    <!-- type="module" :  import/export 를 사용 하는 모듈방식 -->
+    <!-- src="/src/main.jsx" :  실행할 파일의 경로 -->
     <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>

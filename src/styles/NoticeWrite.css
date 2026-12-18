@@ -1,0 +1,180 @@
+/* 공지사항 목록 이동 */
+.notice-editor-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    color: var(--notice-subtext);
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.notice-editor-back:hover {
+    color: var(--notice-accent-text);
+}
+
+/* 작성 및 수정 양식 */
+.notice-editor-form {
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: 32px;
+    background-color: var(--notice-surface);
+    border: 1px solid var(--notice-border);
+    border-radius: 12px;
+}
+
+/* 제목 및 내용 입력 영역 */
+.notice-editor-field {
+    display: grid;
+    grid-template-columns: 110px minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+}
+
+.notice-editor-field label {
+    padding-top: 14px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.notice-editor-field input,
+.notice-editor-field textarea {
+    width: 100%;
+    min-width: 0;
+    background-color: var(--notice-table-bg);
+    color: var(--notice-text);
+    border: 1px solid var(--notice-border);
+    border-radius: 8px;
+    padding: 15px 18px;
+    font: inherit;
+    outline: none;
+}
+
+.notice-editor-field input {
+    height: 52px;
+}
+
+.notice-editor-field textarea {
+    display: block;
+    min-height: 260px;
+    line-height: 1.7;
+    resize: vertical;
+}
+
+.notice-editor-field input::placeholder,
+.notice-editor-field textarea::placeholder {
+    color: var(--notice-subtext);
+}
+
+.notice-editor-field input:focus,
+.notice-editor-field textarea:focus {
+    border-color: var(--notice-accent);
+}
+
+/* 중요 공지 설정 */
+.notice-editor-options {
+    padding-top: 24px;
+    border-top: 1px solid var(--notice-border);
+}
+
+.notice-editor-pin {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+}
+
+.notice-editor-pin input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--notice-accent);
+}
+
+.notice-editor-preview {
+    color: var(--notice-subtext);
+    font-size: 13px;
+}
+
+/* 등록 및 취소 버튼 */
+.notice-editor-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.notice-editor-actions button {
+    min-height: 46px;
+    min-width: 120px;
+    padding: 10px 24px;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s;
+}
+
+.notice-editor-actions button:active {
+    transform: scale(0.97);
+}
+
+.notice-editor-cancel {
+    background-color: transparent;
+    border: 1px solid var(--notice-border);
+    color: var(--notice-text);
+}
+
+.notice-editor-cancel:hover {
+    background-color: var(--notice-hover);
+}
+
+.notice-editor-submit {
+    background-color: var(--notice-accent);
+    border: 1px solid var(--notice-accent);
+    color: #FFFFFF;
+}
+
+.notice-editor-submit:hover {
+    background-color: #6550E5;
+}
+
+/* 모바일 반응형 */
+@media (max-width: 768px) {
+    .notice-editor-form {
+        padding: 20px;
+        gap: 22px;
+    }
+
+    .notice-editor-field {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    .notice-editor-field label {
+        padding-top: 0;
+        font-size: 15px;
+    }
+
+    .notice-editor-field input,
+    .notice-editor-field textarea {
+        padding: 12px 14px;
+        font-size: 14px;
+    }
+
+    .notice-editor-field textarea {
+        min-height: 230px;
+    }
+
+    .notice-editor-pin {
+        font-size: 14px;
+    }
+
+    .notice-editor-actions button {
+        flex: 1;
+        min-width: 0;
+        padding: 10px 12px;
+    }
+}

@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, ShieldCheck, User } from 'lucide-react';
 
 import logo from '../assets/icons/logo.png';
+import Header from '../components/Header';
 import '../styles/Signup.css';
 import { useAuth } from '../hooks/useAuth';
 import * as authApi from '../services/authApi';
@@ -153,258 +154,262 @@ function Signup() {
     const emailVerified = emailStep === 'verified';
 
     return (
-        <main className="signup-page">
+        <>
+            <Header />
 
-            <div className="signup-card">
+            <main className="signup-page">
 
-                {/* 로고 및 서비스명 */}
-                <Link to="/" className="signup-logo">
-                    <img src={logo} alt="InterMate 로고" />
+                <div className="signup-card">
 
-                    <div>
-                        <h1>InterMate</h1>
-                        <p>인터메이트</p>
+                    {/* 로고 및 서비스명 */}
+                    <Link to="/" className="signup-logo">
+                        <img src={logo} alt="InterMate 로고" />
+
+                        <div>
+                            <h1>InterMate</h1>
+                            <p>인터메이트</p>
+                        </div>
+                    </Link>
+
+                    {/* 회원가입 제목 */}
+                    <div className="signup-title">
+                        <span></span>
+                        <h2>회원가입</h2>
+                        <span></span>
                     </div>
-                </Link>
 
-                {/* 회원가입 제목 */}
-                <div className="signup-title">
-                    <span></span>
-                    <h2>회원가입</h2>
-                    <span></span>
-                </div>
+                    <form
+                        className="signup-form"
+                        onSubmit={handleSignup}
+                    >
 
-                <form
-                    className="signup-form"
-                    onSubmit={handleSignup}
-                >
+                        {/* 이메일 입력 */}
+                        <div className="signup-input-row">
 
-                    {/* 이메일 입력 */}
-                    <div className="signup-input-row">
+                            <div className="signup-input">
+                                <Mail size={22} />
 
-                        <div className="signup-input">
-                            <Mail size={22} />
+                                <input
+                                    type="email"
+                                    placeholder="이메일"
+                                    aria-label="이메일"
+                                    autoComplete="email"
+                                    value={email}
+                                    onChange={e => handleEmailChange(e.target.value)}
+                                    required
+                                />
+                            </div>
 
-                            <input
-                                type="email"
-                                placeholder="이메일"
-                                aria-label="이메일"
-                                autoComplete="email"
-                                value={email}
-                                onChange={e => handleEmailChange(e.target.value)}
-                                required
-                            />
+                            <button
+                                type="button"
+                                className="signup-verify-btn"
+                                onClick={handleSendCode}
+                                disabled={pending !== null || cooldown > 0 || emailVerified}
+                            >
+                                {pending === 'send'
+                                    ? '발송 중...'
+                                    : cooldown > 0
+                                        ? `재발송 ${cooldown}s`
+                                        : emailStep === 'idle' ? '이메일 인증' : '재발송'}
+                            </button>
+
                         </div>
 
-                        <button
-                            type="button"
-                            className="signup-verify-btn"
-                            onClick={handleSendCode}
-                            disabled={pending !== null || cooldown > 0 || emailVerified}
-                        >
-                            {pending === 'send'
-                                ? '발송 중...'
-                                : cooldown > 0
-                                    ? `재발송 ${cooldown}s`
-                                    : emailStep === 'idle' ? '이메일 인증' : '재발송'}
-                        </button>
+                        {/* 인증번호 입력 */}
+                        <div className="signup-input-row">
 
-                    </div>
+                            <div className="signup-input">
+                                <ShieldCheck size={22} />
 
-                    {/* 인증번호 입력 */}
-                    <div className="signup-input-row">
+                                <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    maxLength={6}
+                                    placeholder="인증번호 6자리"
+                                    aria-label="인증번호"
+                                    autoComplete="one-time-code"
+                                    value={verificationCode}
+                                    onChange={e =>
+                                        setVerificationCode(e.target.value.replace(/\D/g, ''))
+                                    }
+                                    disabled={emailStep !== 'sent'}
+                                    required
+                                />
+                            </div>
 
+                            <button
+                                type="button"
+                                className="signup-verify-btn"
+                                onClick={handleVerifyCode}
+                                disabled={emailStep !== 'sent' || pending !== null}
+                            >
+                                {emailVerified ? '인증 완료' : pending === 'verify' ? '확인 중...' : '확인'}
+                            </button>
+
+                        </div>
+
+                        {emailMessage && (
+                            <p
+                                className={emailMessage.type === 'error' ? 'signup-error' : 'signup-success'}
+                                role={emailMessage.type === 'error' ? 'alert' : 'status'}
+                            >
+                                {emailMessage.text}
+                            </p>
+                        )}
+
+                        {/* 닉네임 입력 */}
                         <div className="signup-input">
-                            <ShieldCheck size={22} />
+                            <User size={22} />
 
                             <input
                                 type="text"
-                                inputMode="numeric"
-                                maxLength={6}
-                                placeholder="인증번호 6자리"
-                                aria-label="인증번호"
-                                autoComplete="one-time-code"
-                                value={verificationCode}
-                                onChange={e =>
-                                    setVerificationCode(e.target.value.replace(/\D/g, ''))
-                                }
-                                disabled={emailStep !== 'sent'}
+                                placeholder="닉네임"
+                                aria-label="닉네임"
+                                autoComplete="nickname"
+                                maxLength={NICKNAME_MAX_LENGTH}
+                                value={nickname}
+                                onChange={e => setNickname(e.target.value)}
                                 required
                             />
                         </div>
 
-                        <button
-                            type="button"
-                            className="signup-verify-btn"
-                            onClick={handleVerifyCode}
-                            disabled={emailStep !== 'sent' || pending !== null}
-                        >
-                            {emailVerified ? '인증 완료' : pending === 'verify' ? '확인 중...' : '확인'}
-                        </button>
+                        {/* 비밀번호 입력 */}
+                        <div className="signup-input">
+                            <Lock size={22} />
 
-                    </div>
+                            <input
+                                type={showPassword ? 'text' : 'password'}
+                                placeholder="비밀번호 (영문·숫자·특수문자 8~20자)"
+                                aria-label="비밀번호"
+                                value={password}
+                                onChange={e => setPassword(e.target.value)}
+                                autoComplete="new-password"
+                                required
+                            />
 
-                    {emailMessage && (
-                        <p
-                            className={emailMessage.type === 'error' ? 'signup-error' : 'signup-success'}
-                            role={emailMessage.type === 'error' ? 'alert' : 'status'}
-                        >
-                            {emailMessage.text}
-                        </p>
-                    )}
+                            <button
+                                type="button"
+                                className="signup-eye-btn"
+                                aria-label="비밀번호 표시 전환"
+                                onClick={() => setShowPassword(!showPassword)}
+                            >
+                                {showPassword
+                                    ? <EyeOff size={22} />
+                                    : <Eye size={22} />
+                                }
+                            </button>
+                        </div>
 
-                    {/* 닉네임 입력 */}
-                    <div className="signup-input">
-                        <User size={22} />
+                        {password !== '' && !isValidPassword(password) && (
+                            <p className="signup-error">{PASSWORD_RULE_MESSAGE}</p>
+                        )}
 
-                        <input
-                            type="text"
-                            placeholder="닉네임"
-                            aria-label="닉네임"
-                            autoComplete="nickname"
-                            maxLength={NICKNAME_MAX_LENGTH}
-                            value={nickname}
-                            onChange={e => setNickname(e.target.value)}
-                            required
-                        />
-                    </div>
+                        {/* 비밀번호 확인 */}
+                        <div className="signup-input">
+                            <Lock size={22} />
 
-                    {/* 비밀번호 입력 */}
-                    <div className="signup-input">
-                        <Lock size={22} />
+                            <input
+                                type={showConfirmPassword ? 'text' : 'password'}
+                                placeholder="비밀번호 확인"
+                                aria-label="비밀번호 확인"
+                                value={confirmPassword}
+                                onChange={e =>
+                                    setConfirmPassword(e.target.value)
+                                }
+                                autoComplete="new-password"
+                                required
+                            />
 
-                        <input
-                            type={showPassword ? 'text' : 'password'}
-                            placeholder="비밀번호 (영문·숫자·특수문자 8~20자)"
-                            aria-label="비밀번호"
-                            value={password}
-                            onChange={e => setPassword(e.target.value)}
-                            autoComplete="new-password"
-                            required
-                        />
+                            <button
+                                type="button"
+                                className="signup-eye-btn"
+                                aria-label="비밀번호 확인 표시 전환"
+                                onClick={() =>
+                                    setShowConfirmPassword(!showConfirmPassword)
+                                }
+                            >
+                                {showConfirmPassword
+                                    ? <EyeOff size={22} />
+                                    : <Eye size={22} />
+                                }
+                            </button>
+                        </div>
 
-                        <button
-                            type="button"
-                            className="signup-eye-btn"
-                            aria-label="비밀번호 표시 전환"
-                            onClick={() => setShowPassword(!showPassword)}
-                        >
-                            {showPassword
-                                ? <EyeOff size={22} />
-                                : <Eye size={22} />
-                            }
-                        </button>
-                    </div>
+                        {/* 비밀번호 일치 여부 */}
+                        {confirmPassword !== '' &&
+                            password !== confirmPassword && (
+                                <p className="signup-error">
+                                    비밀번호가 일치하지 않습니다.
+                                </p>
+                            )
+                        }
 
-                    {password !== '' && !isValidPassword(password) && (
-                        <p className="signup-error">{PASSWORD_RULE_MESSAGE}</p>
-                    )}
-
-                    {/* 비밀번호 확인 */}
-                    <div className="signup-input">
-                        <Lock size={22} />
-
-                        <input
-                            type={showConfirmPassword ? 'text' : 'password'}
-                            placeholder="비밀번호 확인"
-                            aria-label="비밀번호 확인"
-                            value={confirmPassword}
-                            onChange={e =>
-                                setConfirmPassword(e.target.value)
-                            }
-                            autoComplete="new-password"
-                            required
-                        />
-
-                        <button
-                            type="button"
-                            className="signup-eye-btn"
-                            aria-label="비밀번호 확인 표시 전환"
-                            onClick={() =>
-                                setShowConfirmPassword(!showConfirmPassword)
-                            }
-                        >
-                            {showConfirmPassword
-                                ? <EyeOff size={22} />
-                                : <Eye size={22} />
-                            }
-                        </button>
-                    </div>
-
-                    {/* 비밀번호 일치 여부 */}
-                    {confirmPassword !== '' &&
-                        password !== confirmPassword && (
-                            <p className="signup-error">
-                                비밀번호가 일치하지 않습니다.
+                        {formError && (
+                            <p className="signup-error" role="alert">
+                                {formError}
                             </p>
-                        )
-                    }
+                        )}
 
-                    {formError && (
-                        <p className="signup-error" role="alert">
-                            {formError}
-                        </p>
-                    )}
+                        {/* 회원가입 버튼 */}
+                        <button
+                            type="submit"
+                            className="signup-submit-btn"
+                            disabled={pending !== null}
+                        >
+                            {pending === 'signup' ? '가입 중...' : '회원가입'}
+                        </button>
 
-                    {/* 회원가입 버튼 */}
-                    <button
-                        type="submit"
-                        className="signup-submit-btn"
-                        disabled={pending !== null}
-                    >
-                        {pending === 'signup' ? '가입 중...' : '회원가입'}
-                    </button>
+                    </form>
 
-                </form>
+                    {/* 로그인 화면 이동 */}
+                    <div className="signup-login">
+                        이미 계정이 있으신가요?
+                        <Link to="/login">로그인</Link>
+                    </div>
 
-                {/* 로그인 화면 이동 */}
-                <div className="signup-login">
-                    이미 계정이 있으신가요?
-                    <Link to="/login">로그인</Link>
-                </div>
+                    {/* 소셜 로그인 구분선 */}
+                    <div className="signup-divider">
+                        <span></span>
+                        <p>소셜 로그인으로 시작하기</p>
+                        <span></span>
+                    </div>
 
-                {/* 소셜 로그인 구분선 */}
-                <div className="signup-divider">
-                    <span></span>
-                    <p>소셜 로그인으로 시작하기</p>
-                    <span></span>
-                </div>
+                    {/* 소셜 로그인 버튼 */}
+                    <div className="signup-social">
 
-                {/* 소셜 로그인 버튼 */}
-                <div className="signup-social">
+                        <button
+                            type="button"
+                            className="signup-social-btn signup-kakao"
+                            onClick={() => handleSocialLogin('kakao')}
+                        >
+                            <span className="signup-kakao-icon">●</span>
+                            카카오로 가입하기
+                        </button>
 
-                    <button
-                        type="button"
-                        className="signup-social-btn signup-kakao"
-                        onClick={() => handleSocialLogin('kakao')}
-                    >
-                        <span className="signup-kakao-icon">●</span>
-                        카카오로 가입하기
-                    </button>
+                        <button
+                            type="button"
+                            className="signup-social-btn signup-naver"
+                            onClick={() => handleSocialLogin('naver')}
+                        >
+                            <span className="signup-naver-icon">N</span>
+                            네이버로 가입하기
+                        </button>
 
-                    <button
-                        type="button"
-                        className="signup-social-btn signup-naver"
-                        onClick={() => handleSocialLogin('naver')}
-                    >
-                        <span className="signup-naver-icon">N</span>
-                        네이버로 가입하기
-                    </button>
+                        <button
+                            type="button"
+                            className="signup-social-btn signup-google"
+                            onClick={() => handleSocialLogin('google')}
+                        >
+                            <span className="signup-google-icon">G</span>
+                            Google로 가입하기
+                        </button>
 
-                    <button
-                        type="button"
-                        className="signup-social-btn signup-google"
-                        onClick={() => handleSocialLogin('google')}
-                    >
-                        <span className="signup-google-icon">G</span>
-                        Google로 가입하기
-                    </button>
+                    </div>
 
                 </div>
 
-            </div>
-
-        </main>
+            </main>
+        </>
     );
 }
 

@@ -19,3 +19,27 @@ body {
     font-size: 16px;
     font-family: sans-serif;
 }
+
+/* 공통 레이아웃: 내용이 짧아도 푸터가 화면 하단에 붙도록 */
+.app-layout {
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-content > main {
+    flex: 1;
+}
+
+:root[data-theme="light"] {
+    --primary-color: #6366F1;
+    --background-color: #F5F5FC;
+    --text-color: #17172E;
+}

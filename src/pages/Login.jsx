@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { socialLoginUrl } from '../services/authApi';
+import Header from '../components/Header';
 import '../styles/Login.css';
 import logo from '../assets/icons/logo.png';
 
@@ -69,121 +70,125 @@ function Login() {
     }
 
     return (
-        <main className="login-page">
+        <>
+            <Header />
 
-            <div className="login-card">
+            <main className="login-page">
 
-                {/* 로고 영역 */}
-                <div className="login-logo">
-                    <img src={logo} alt="InterMate 로고" />
+                <div className="login-card">
 
-                    <div className="login-logo-text">
-                        <h1>InterMate</h1>
-                        <span>인터메이트</span>
-                    </div>
-                </div>
+                    {/* 로고 영역 */}
+                    <div className="login-logo">
+                        <img src={logo} alt="InterMate 로고" />
 
-                <h2 className="login-title">
-                    IT 기술면접 연습 서비스
-                </h2>
-
-                {/* 자체 로그인 영역 */}
-                <form className="login-form" onSubmit={handleSubmit}>
-
-                    <div className="login-input-box">
-
-                        {/* 변경: 이메일 아이콘 */}
-                        <img src={mail} alt="" />
-
-                        <input
-                            type="email"
-                            placeholder="이메일"
-                            aria-label="이메일"
-                            autoComplete="email"
-                            value={email}
-                            onChange={e => setEmail(e.target.value)}
-                            required
-                        />
+                        <div className="login-logo-text">
+                            <h1>InterMate</h1>
+                            <span>인터메이트</span>
+                        </div>
                     </div>
 
-                    <div className="login-input-box">
+                    <h2 className="login-title">
+                        IT 기술면접 연습 서비스
+                    </h2>
 
-                        {/* 변경: 자물쇠 아이콘 */}
-                        <img src={lock} alt="" />
+                    {/* 자체 로그인 영역 */}
+                    <form className="login-form" onSubmit={handleSubmit}>
 
-                        <input
-                            type={showPassword ? 'text' : 'password'}
-                            placeholder="비밀번호"
-                            aria-label="비밀번호"
-                            autoComplete="current-password"
-                            value={password}
-                            onChange={e => setPassword(e.target.value)}
-                            required
-                        />
+                        <div className="login-input-box">
 
-                        <button
-                            className="login-password-toggle"
-                            type="button"
-                            aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 표시'}
-                            onClick={() => setShowPassword(!showPassword)}
-                        >
-                            {/* 변경: 상태에 따라 눈 모양 아이콘 전환 */}
-                            <img
-                                src={showPassword ? eyeOff : eye}
-                                alt=""
+                            {/* 변경: 이메일 아이콘 */}
+                            <img src={mail} alt="" />
+
+                            <input
+                                type="email"
+                                placeholder="이메일"
+                                aria-label="이메일"
+                                autoComplete="email"
+                                value={email}
+                                onChange={e => setEmail(e.target.value)}
+                                required
                             />
+                        </div>
+
+                        <div className="login-input-box">
+
+                            {/* 변경: 자물쇠 아이콘 */}
+                            <img src={lock} alt="" />
+
+                            <input
+                                type={showPassword ? 'text' : 'password'}
+                                placeholder="비밀번호"
+                                aria-label="비밀번호"
+                                autoComplete="current-password"
+                                value={password}
+                                onChange={e => setPassword(e.target.value)}
+                                required
+                            />
+
+                            <button
+                                className="login-password-toggle"
+                                type="button"
+                                aria-label={showPassword ? '비밀번호 숨기기' : '비밀번호 표시'}
+                                onClick={() => setShowPassword(!showPassword)}
+                            >
+                                {/* 변경: 상태에 따라 눈 모양 아이콘 전환 */}
+                                <img
+                                    src={showPassword ? eyeOff : eye}
+                                    alt=""
+                                />
+                            </button>
+                        </div>
+
+                        {error && (
+                            <p className="login-error" role="alert">
+                                {error}
+                            </p>
+                        )}
+
+                        <button className="login-submit-btn" type="submit" disabled={submitting}>
+                            {submitting ? '로그인 중...' : '로그인'}
                         </button>
+
+                    </form>
+
+                    {/* 회원가입 영역 */}
+                    <div className="login-signup">
+                        계정이 없으신가요?
+                        <Link to="/signup">회원가입</Link>
                     </div>
 
-                    {error && (
-                        <p className="login-error" role="alert">
-                            {error}
-                        </p>
-                    )}
+                    {/* 소셜 로그인 구분선 */}
+                    <div className="login-divider">
+                        <span>소셜 로그인으로 시작하기</span>
+                    </div>
 
-                    <button className="login-submit-btn" type="submit" disabled={submitting}>
-                        {submitting ? '로그인 중...' : '로그인'}
-                    </button>
+                    {/* 소셜 로그인 영역 */}
+                    <div className="login-social">
 
-                </form>
+                        <button className="login-kakao-btn" type="button" onClick={() => handleSocialLogin('kakao')}>
+                            {/* 추가: 카카오 로고 */}
+                            <img src={kakao} alt="" />
+                            카카오로 로그인
+                        </button>
 
-                {/* 회원가입 영역 */}
-                <div className="login-signup">
-                    계정이 없으신가요?
-                    <Link to="/signup">회원가입</Link>
-                </div>
+                        <button className="login-naver-btn" type="button" onClick={() => handleSocialLogin('naver')}>
+                            {/* 추가: 네이버 로고 */}
+                            <img src={naver} alt="" />
+                            네이버로 로그인
+                        </button>
 
-                {/* 소셜 로그인 구분선 */}
-                <div className="login-divider">
-                    <span>소셜 로그인으로 시작하기</span>
-                </div>
+                        <button className="login-google-btn" type="button" onClick={() => handleSocialLogin('google')}>
+                            {/* 추가: 구글 로고 */}
+                            <img src={google} alt="" />
+                            Google로 로그인
+                        </button>
 
-                {/* 소셜 로그인 영역 */}
-                <div className="login-social">
-
-                    <button className="login-kakao-btn" type="button" onClick={() => handleSocialLogin('kakao')}>
-                        {/* 추가: 카카오 로고 */}
-                        <img src={kakao} alt="" />
-                        카카오로 로그인
-                    </button>
-
-                    <button className="login-naver-btn" type="button" onClick={() => handleSocialLogin('naver')}>
-                        {/* 추가: 네이버 로고 */}
-                        <img src={naver} alt="" />
-                        네이버로 로그인
-                    </button>
-
-                    <button className="login-google-btn" type="button" onClick={() => handleSocialLogin('google')}>
-                        {/* 추가: 구글 로고 */}
-                        <img src={google} alt="" />
-                        Google로 로그인
-                    </button>
+                    </div>
 
                 </div>
 
-            </div>
-
-        </main>
+            </main>
+        </>
     );
 }
 
