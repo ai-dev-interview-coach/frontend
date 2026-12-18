@@ -87,64 +87,33 @@ const formatDateTime = (value) => {
     };
 };
 
-// 답변 분석 데이터 변환
-const parseAnalysis = (value) => {
-    if (!value) return [];
+// 핵심 포인트 판정 단계. 서버 analysis.keyPoints[].coverage 값
+const COVERAGE_LEVELS = {
+    FULL: { text: '충분히 설명', className: 'is-full' },
+    PARTIAL: { text: '일부 설명', className: 'is-partial' },
+    NONE: { text: '다루지 않음', className: 'is-none' }
+};
 
-    let parsed = value;
-
-    if (typeof value === 'string') {
-        try {
-            parsed = JSON.parse(value);
-        } catch {
-            return [];
-        }
-    }
-
-    if (!parsed || typeof parsed !== 'object') {
-        return [];
-    }
-
-    const analysis = Array.isArray(parsed)
-        ? parsed
-        : Object.entries(parsed).map(([label, value]) => ({
-            label,
-            value
+// 답변 분석 데이터 변환. 서버 analysis({ keyPoints, misconceptions })를 화면용으로 맞춘다
+const normalizeAnalysis = (value) => {
+    const keyPoints = (Array.isArray(value?.keyPoints) ? value.keyPoints : [])
+        .filter((item) => item && item.label && COVERAGE_LEVELS[item.coverage])
+        .map((item) => ({
+            code: item.code ?? item.label,
+            label: item.label,
+            coverage: item.coverage,
+            evidence: item.evidence || ''
         }));
 
-    return analysis
-        .map((item) => {
-            if (typeof item !== 'object' || item === null) {
-                return null;
-            }
+    const misconceptions = (Array.isArray(value?.misconceptions) ? value.misconceptions : [])
+        .filter((item) => item && item.label)
+        .map((item) => ({
+            code: item.code ?? item.label,
+            label: item.label,
+            evidence: item.evidence || ''
+        }));
 
-            const label =
-                item.label ??
-                item.name ??
-                item.category ??
-                item.type;
-
-            const value =
-                item.value ??
-                item.score ??
-                item.percentage;
-
-            const numericValue = Number(value);
-
-            if (
-                !label ||
-                value === undefined ||
-                !Number.isFinite(numericValue)
-            ) {
-                return null;
-            }
-
-            return {
-                label,
-                value: Math.max(0, Math.min(100, numericValue))
-            };
-        })
-        .filter(Boolean);
+    return { keyPoints, misconceptions };
 };
 
 // 시안 확인용 데이터. 실제 회원 정보 및 AI 평가 결과가 아니다.
@@ -168,7 +137,14 @@ const makePreviewDetail = (scores, answers) => previewQuestions.map((text, i) =>
     score: scores[i],
     strengths: ['예시 피드백: 핵심 개념을 설명했습니다.'],
     improvements: ['예시 피드백: 실제 사례를 보완해보세요.'],
-    analysis: [{ label: '이해도', value: scores[i] }, { label: '구체성', value: scores[i] }],
+    analysis: {
+        keyPoints: [
+            { code: 'KP1', label: '예시 핵심 포인트: 개념을 정확히 설명한다', coverage: 'FULL', evidence: '' },
+            { code: 'KP2', label: '예시 핵심 포인트: 동작 원리를 설명한다', coverage: scores[i] >= 80 ? 'FULL' : 'PARTIAL', evidence: '' },
+            { code: 'KP3', label: '예시 핵심 포인트: 실제 사례를 든다', coverage: 'NONE', evidence: '' }
+        ],
+        misconceptions: []
+    },
 }));
 const previewDetails = {
     'preview-1': makePreviewDetail([75, 72, 78], [
@@ -451,7 +427,7 @@ function MyPageContent({ isPreview, status }) {
                 score: answer.score,
                 strengths: parseList(answer.strengths),
                 improvements: parseList(answer.improvements),
-                analysis: parseAnalysis(answer.judgements)
+                analysis: normalizeAnalysis(answer.analysis)
             }));
 
             setDetailCache((prev) => ({
@@ -934,46 +910,51 @@ function MyPageContent({ isPreview, status }) {
                                                                 답변 분석
                                                             </h3>
 
-                                                            <div className="mypage-analysis-list">
-
-                                                                {question.analysis.length > 0 ? (
-                                                                    question.analysis.map(
-                                                                        (item) => (
-
-                                                                            <div
-                                                                                className="mypage-analysis-item"
-                                                                                key={item.label}
-                                                                            >
-
-                                                                                <span>
-                                                                                    {item.label}
+                                                            {question.analysis.keyPoints.length > 0 ? (
+                                                                <ul className="mypage-analysis-list">
+                                                                    {question.analysis.keyPoints.map((item) => {
+                                                                        const level = COVERAGE_LEVELS[item.coverage];
+                                                                        return (
+                                                                            <li className="mypage-analysis-item" key={item.code}>
+                                                                                <span className={`mypage-coverage ${level.className}`}>
+                                                                                    {level.text}
                                                                                 </span>
-
-                                                                                <div className="mypage-progress">
-
-                                                                                    <div
-                                                                                        className="mypage-progress-fill"
-                                                                                        style={{
-                                                                                            width: `${item.value}%`
-                                                                                        }}
-                                                                                    ></div>
-
+                                                                                <div className="mypage-analysis-text">
+                                                                                    <p>{item.label}</p>
+                                                                                    {item.evidence && (
+                                                                                        <small>&ldquo;{item.evidence}&rdquo;</small>
+                                                                                    )}
                                                                                 </div>
+                                                                            </li>
+                                                                        );
+                                                                    })}
+                                                                </ul>
+                                                            ) : (
+                                                                <p className="mypage-empty">
+                                                                    등록된 답변 분석 데이터가 없습니다.
+                                                                </p>
+                                                            )}
 
-                                                                                <span>
-                                                                                    {item.value}%
+                                                            {question.analysis.misconceptions.length > 0 && (
+                                                                <div className="mypage-misconceptions">
+                                                                    <h4>잘못 알고 있는 부분</h4>
+                                                                    <ul className="mypage-analysis-list">
+                                                                        {question.analysis.misconceptions.map((item) => (
+                                                                            <li className="mypage-analysis-item" key={item.code}>
+                                                                                <span className="mypage-coverage is-wrong">
+                                                                                    오개념
                                                                                 </span>
-
-                                                                            </div>
-                                                                        )
-                                                                    )
-                                                                ) : (
-                                                                    <p className="mypage-empty">
-                                                                        등록된 답변 분석 데이터가 없습니다.
-                                                                    </p>
-                                                                )}
-
-                                                            </div>
+                                                                                <div className="mypage-analysis-text">
+                                                                                    <p>{item.label}</p>
+                                                                                    {item.evidence && (
+                                                                                        <small>&ldquo;{item.evidence}&rdquo;</small>
+                                                                                    )}
+                                                                                </div>
+                                                                            </li>
+                                                                        ))}
+                                                                    </ul>
+                                                                </div>
+                                                            )}
 
                                                         </div>
 
