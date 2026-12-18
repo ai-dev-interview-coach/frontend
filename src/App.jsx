@@ -16,6 +16,8 @@ import InterviewSetup from './pages/InterviewSetup';
 import Interview from './pages/Interview';
 import InterviewResult from './pages/InterviewResult';
 import InterviewAnalysis from './pages/InterviewAnalysis';
+import NoticeWrite from './pages/NoticeWrite';
+import NoticeDetail from './pages/NoticeDetail';
 
 function App() {
     return (
@@ -47,6 +49,15 @@ function App() {
 
                         {/* 공지사항 화면 */}
                         <Route path="/notice" element={<Notice />} />
+
+                        {/* 공지사항 작성 */}
+                        <Route path="/notice/write" element={<NoticeWrite />} />
+
+                        {/* 공지사항 상세 */}
+                        <Route path="/notice/:id" element={<NoticeDetail />} />
+
+                        {/* 공지사항 수정 */}
+                        <Route path="/notice/:id/edit" element={<NoticeWrite />} />
 
                         {/* 면접 설정 화면 */}
                         <Route path="/interview" element={<InterviewSetup />} />

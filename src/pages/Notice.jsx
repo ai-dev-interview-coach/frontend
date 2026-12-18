@@ -3,12 +3,17 @@ import { useState } from 'react';
 import Header from '../components/Header';
 import { Megaphone, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import '../styles/Notice.css';
+import { useAuth } from '../hooks/useAuth';
+import { useNavigate } from 'react-router-dom';
+import { getNotices } from '../services/noticeData';
 
 function Notice() {
+    const navigate = useNavigate();
 
-    // 로그인 및 관리자 권한 (추후 인증 정보와 연동)
-    const isLogin = true;
-    const isAdmin = true;
+    const { user, status } = useAuth();
+
+    const isLogin = status === 'authenticated';
+    const isAdmin = user?.role === 'ADMIN';
 
     // 검색어 상태 관리
     const [keyword, setKeyword] = useState('');
@@ -20,57 +25,7 @@ function Notice() {
     const postsPerPage = 5;
 
     // 공지사항 더미데이터
-    const notices = [
-        {
-            id: 1,
-            title: "InterMate 서비스 이용 안내",
-            date: "2026.12.11",
-            views: 128,
-            isPinned: true
-        },
-        {
-            id: 2,
-            title: "InterMate 업데이트 안내 101.80.01",
-            date: "2026.12.10",
-            views: 96,
-            isPinned: true
-        },
-        {
-            id: 3,
-            title: "서비스 업데이트 안내",
-            date: "2026.12.09",
-            views: 52,
-            isPinned: false
-        },
-        {
-            id: 4,
-            title: "커뮤니티 이용 수칙 안내",
-            date: "2026.12.08",
-            views: 43,
-            isPinned: false
-        },
-        {
-            id: 5,
-            title: "InterMate 서비스 오픈 안내",
-            date: "2026.12.07",
-            views: 31,
-            isPinned: false
-        },
-        {
-            id: 6,
-            title: "AI 면접 기능 이용 방법",
-            date: "2026.12.06",
-            views: 78,
-            isPinned: false
-        },
-        {
-            id: 7,
-            title: "회원가입 및 로그인 안내",
-            date: "2026.12.05",
-            views: 62,
-            isPinned: false
-        }
-    ];
+    const notices = getNotices();
 
     // 중요 공지를 상단에 배치하고 최신 날짜순으로 정렬
     const sortedNotices = [...notices].sort((a, b) => {
@@ -121,14 +76,13 @@ function Notice() {
         }
     }
 
-    // 공지사항 작성 버튼 (추후 작성 페이지 연결)
+    // 공지사항 작성 화면 이동
     function handleWrite() {
-        alert("공지사항 작성 기능은 준비 중입니다.");
+        navigate('/notice/write');
     }
-
-    // 공지사항 제목 클릭 (추후 상세 페이지 연결)
+    // 공지사항 상세 화면 이동
     function handleNoticeClick(id) {
-        alert(`${id}번 공지사항 상세 페이지는 준비 중입니다.`);
+        navigate(`/notice/${id}`);
     }
 
     return (
