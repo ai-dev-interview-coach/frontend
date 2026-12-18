@@ -1,0 +1,72 @@
+# Frontend CI/CD
+# - PR(main), 수동 실행 : 빌드 확인만
+# - main 푸시           : 빌드 → Vercel 운영 배포 (https://intermate.site)
+#
+# Vercel Hobby 플랜은 조직 저장소를 Git 으로 연결할 수 없어서, Vercel 과 Git 을 연결하지 않고
+# GitHub Actions 가 Vercel CLI + 토큰으로 배포한다.
+#
+# 필요한 GitHub Secrets (Settings → Secrets and variables → Actions)
+#   VERCEL_TOKEN        Vercel 계정 Settings → Tokens 에서 발급
+#   VERCEL_ORG_ID       로컬 `npx vercel link` 후 .vercel/project.json 의 orgId
+#   VERCEL_PROJECT_ID   같은 파일의 projectId
+# 빌드용 환경 변수(VITE_API_BASE_URL)는 Vercel 프로젝트 Settings → Environment Variables(Production)에 둔다
+name: Frontend CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: https://api.intermate.site
+
+  deploy:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: vercel-prod
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      # Vercel 프로젝트의 Production 설정·환경 변수(VITE_API_BASE_URL)를 받아온다
+      - name: Pull Vercel environment
+        run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Build
+        run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+
+      - name: Deploy to production
+        run: vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }}
