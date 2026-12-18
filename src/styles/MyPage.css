@@ -642,45 +642,81 @@
 .mypage-analysis-list {
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    gap: 14px;
 
-    padding-top: 10px;
+    margin: 0;
+    padding: 10px 0 0;
+    list-style: none;
 }
 
-/* 개별 분석 항목 */
+/* 개별 분석 항목: 단계 배지 + 핵심 포인트 내용 */
 .mypage-analysis-item {
     display: grid;
-    grid-template-columns: 48px minmax(0, 1fr) 42px;
-    align-items: center;
+    grid-template-columns: 88px minmax(0, 1fr);
+    align-items: start;
     gap: 12px;
 
     font-size: 14px;
 }
 
-/* 분석 그래프 배경 */
-.mypage-progress {
-    width: 100%;
-    height: 14px;
-
-    background-color: #E7E4F2;
-    border-radius: 20px;
-
-    overflow: hidden;
+.mypage-analysis-text {
+    min-width: 0;
 }
 
-/* 실제 점수만큼 채워지는 그래프 */
-.mypage-progress-fill {
-    height: 100%;
-
-    background: linear-gradient(
-        90deg,
-        #8264E9,
-        #9295F5
-    );
-
-    border-radius: 20px;
-    transition: width 0.3s;
+.mypage-analysis-text p {
+    margin: 0;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
 }
+
+/* 판정 근거가 된 답변 속 표현 */
+.mypage-analysis-text small {
+    display: block;
+    margin-top: 4px;
+
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+/* 판정 단계 배지 */
+.mypage-coverage {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 4px 8px;
+    border-radius: 999px;
+
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.mypage-coverage.is-full { background: #e3f6ee; color: #12795a; }
+.mypage-coverage.is-partial { background: #fff3dc; color: #9a5b00; }
+.mypage-coverage.is-none { background: #eceaf3; color: #5f5d73; }
+.mypage-coverage.is-wrong { background: #fde8eb; color: #c2293d; }
+
+/* 오개념 */
+.mypage-misconceptions {
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid #E2E2EB;
+}
+
+.mypage-misconceptions h4 {
+    margin: 0;
+    font-size: 14px;
+}
+
+[data-theme="dark"] .mypage-analysis-text small { color: #b4b1c9; }
+[data-theme="dark"] .mypage-coverage.is-full { background: rgba(56, 197, 160, .16); color: #5fdcb9; }
+[data-theme="dark"] .mypage-coverage.is-partial { background: rgba(255, 184, 77, .16); color: #ffc46b; }
+[data-theme="dark"] .mypage-coverage.is-none { background: #2f3049; color: #c3c0d8; }
+[data-theme="dark"] .mypage-coverage.is-wrong { background: rgba(255, 123, 138, .16); color: #ff8f9c; }
+[data-theme="dark"] .mypage-misconceptions { border-top-color: #45445f; }
 
 
 /* ========================================= */
@@ -901,6 +937,15 @@
 
     .mypage-empty {
         padding: 24px 12px;
+    }
+
+    .mypage-analysis-item {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+    }
+
+    .mypage-coverage {
+        justify-self: start;
     }
 }
 
