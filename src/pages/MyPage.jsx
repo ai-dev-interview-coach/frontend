@@ -116,8 +116,7 @@ const normalizeAnalysis = (value) => {
     return { keyPoints, misconceptions };
 };
 
-// 시안 확인용 데이터. 실제 회원 정보 및 AI 평가 결과가 아니다.
-const ALLOW_MYPAGE_PREVIEW = true;
+const ALLOW_MYPAGE_PREVIEW = false;
 const previewMember = { nickname: '홍길동 (예시)', email: 'hong@example.com', interestJob: '프론트엔드' };
 const previewSummary = { completedSessions: 2, avgTotalScore: 80, highestScore: 85 };
 const previewRecords = [

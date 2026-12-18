@@ -5,8 +5,7 @@ import Header from '../components/Header';
 import { useAuth } from '../hooks/useAuth';
 import '../styles/InterviewAnalysis.css';
 
-// 화면 테스트 전용 설정. 실제 API 연동 후 제거한다.
-const ALLOW_ANALYSIS_PREVIEW = true;
+const ALLOW_ANALYSIS_PREVIEW = false;
 const PREVIEW_WAIT_MS = 3000;
 
 function AnalysisContent({ result, isPreview }) {

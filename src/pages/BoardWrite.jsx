@@ -196,11 +196,6 @@ function BoardWrite() {
         }
     }
 
-    // ========================================
-    // 6. 게시글 등록 (프론트엔드 테스트)
-    // 추후 백엔드 API로 교체할 영역
-    // ========================================
-
     async function handleSubmit(event) {
     event.preventDefault();
 

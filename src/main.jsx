@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles/global.css';
 import App from './App.jsx';
-
+import { ThemeProvider } from './contexts/ThemeProvider';
 
 // documnet :  현재 HTML 문서
 // getElementById('root') :  id 가 root 인 요소 찾기
@@ -11,6 +11,8 @@ import App from './App.jsx';
 // <App /> :   출력할 App 컴포넌트(App.jsx 를 출력하겠다)
 createRoot(document.getElementById('root')).render(
     <StrictMode>
-        <App />
+        <ThemeProvider>
+            <App />
+        </ThemeProvider>
     </StrictMode>
 );

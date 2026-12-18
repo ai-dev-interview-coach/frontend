@@ -392,11 +392,6 @@
     color: #4285F4;
 }
 
-
-/* ========================================
-   추후 다크모드 연결
-   ======================================== */
-
 [data-theme="dark"] .signup-page {
     --signup-card-bg: #171F30;
     --signup-text: #F3F4F6;
@@ -416,4 +411,21 @@
     background-color: #292344;
     color: #B5A5FF;
     border-color: #504477;
+}
+
+/* 회원가입 다크모드 추가 보완 */
+[data-theme="dark"] .signup-title span {
+    background-color: #504477;
+}
+
+[data-theme="dark"] .signup-verify-btn:hover:not(:disabled) {
+    background-color: #393057;
+}
+
+[data-theme="dark"] .signup-error {
+    color: #FF8795;
+}
+
+[data-theme="dark"] .signup-success {
+    color: #5FDCB9;
 }

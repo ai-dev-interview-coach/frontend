@@ -290,3 +290,70 @@
         flex: 1;
     }
 }
+
+/* 테마 전환 버튼 추가 효과 */
+.header-theme-btn {
+    color: #FFD166;
+    transition:
+        transform 0.2s ease,
+        color 0.2s ease,
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.header-theme-btn:hover {
+    color: #FFD166;
+    transform: scale(1.1);
+    border-color: #FFD166;
+    box-shadow: 0 0 14px rgba(255, 209, 102, 0.25);
+}
+
+.header-theme-btn:active {
+    transform: scale(0.88);
+}
+
+.header-theme-btn:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 4px;
+}
+
+.header-theme-btn svg {
+    animation: theme-icon-switch 0.3s ease;
+}
+
+/* 라이트모드 버튼 */
+[data-theme="light"] .header-theme-btn {
+    color: #7054DB;
+}
+
+[data-theme="light"] .header-theme-btn:hover {
+    color: #7054DB;
+    background-color: #EEEAFF;
+    border-color: #7054DB;
+    box-shadow: 0 0 14px rgba(112, 84, 219, 0.25);
+}
+
+/* 아이콘 전환 애니메이션 */
+@keyframes theme-icon-switch {
+    from {
+        opacity: 0;
+        transform: rotate(-60deg) scale(0.7);
+    }
+
+    to {
+        opacity: 1;
+        transform: rotate(0) scale(1);
+    }
+}
+
+/* 애니메이션 최소화 설정 대응 */
+@media (prefers-reduced-motion: reduce) {
+    .header-theme-btn {
+        transition: none;
+    }
+
+    .header-theme-btn svg {
+        animation: none;
+    }
+}

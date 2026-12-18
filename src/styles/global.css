@@ -37,3 +37,9 @@ body {
 .app-content > main {
     flex: 1;
 }
+
+:root[data-theme="light"] {
+    --primary-color: #6366F1;
+    --background-color: #F5F5FC;
+    --text-color: #17172E;
+}

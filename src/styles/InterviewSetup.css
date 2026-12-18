@@ -145,3 +145,21 @@
     .interview-setup-start { font-size: 17px; }
     .interview-setup-heading p { font-size: 14px; }
 }
+
+/* 테마 변경 시 색상 즉시 전환 */
+.interview-setup-option {
+    transition: transform 0.15s ease;
+}
+
+.interview-setup-option:active:not(:disabled) {
+    transform: scale(0.98);
+}
+
+/* 라이트모드 오류 및 경고 */
+[data-theme="light"] .interview-setup-message.is-error {
+    color: #DC2626;
+}
+
+[data-theme="light"] .interview-setup-message.is-warning > svg {
+    color: #A66B15;
+}

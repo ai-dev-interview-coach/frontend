@@ -1,27 +1,205 @@
 /* 페이지별 스타일만 지정: 공통 제목, 여백, 버튼은 Board.css 사용 */
-.board-page .bd-back { margin-bottom:24px; }
-.bd-card { padding:32px; border:1px solid var(--board-border); border-radius:14px; background:var(--board-panel); margin-bottom:20px; }
-.bd-top,.bd-actions,.bd-author,.bd-reactions,.bd-reactions span { display:flex; align-items:center; gap:12px; }
-.bd-top { justify-content:space-between; }
-.bd-category { color:#eee9ff; background:#39278a; border-radius:20px; padding:5px 15px; font-size:14px; }
-.bd-card h2 { font-size:28px; font-weight:700; margin:14px 0; overflow-wrap:anywhere; }
-.bd-card h3 { margin:0 0 16px; font-size:20px; }
-.bd-card h3 span,.board-page .bd-reactions button.bd-liked { color:#a184ff; }
-.bd-author { color:#c8cfdf; font-size:15px; flex-wrap:wrap; }
-.bd-author svg { padding:7px; box-sizing:content-box; background:#33415b; border-radius:50%; }
-.bd-author time,.bd-muted { color:var(--board-muted); }
-.bd-content { border-top:1px solid var(--board-border); margin-top:20px; padding:22px 0; min-height:150px; line-height:1.8; white-space:pre-wrap; overflow-wrap:anywhere; }
-.bd-reactions { gap:22px; flex-wrap:wrap; }
-.bd-comment-form { display:flex; gap:14px; align-items:flex-start; }
-.bd-page textarea,.bd-page input { font:inherit; color:var(--board-text); background:var(--board-input); border:1px solid var(--board-border); border-radius:var(--board-radius); padding:12px 16px; width:100%; min-width:0; }
-.bd-page input { height:var(--board-control); }
-.bd-page textarea { resize:vertical; min-height:var(--board-control); }
-.bd-comment-form textarea { height:48px; flex:1; }
-.bd-reply { padding:20px 0; border-bottom:1px solid var(--board-border); }
-.bd-reply:last-child { border-bottom:0; }
-.bd-reply p { margin:10px 0 0 42px; white-space:pre-wrap; overflow-wrap:anywhere; }
-.board-page .bd-delete-reply { margin-left:auto; }
-.bd-edit { display:grid; gap:14px; margin:18px 0; }
-.bd-edit textarea { min-height:220px; }
-.bd-edit .bd-actions { justify-content:flex-end; }
-@media(max-width:600px){.bd-card{padding:20px 16px}.bd-card h2{font-size:22px}.bd-comment-form{flex-direction:column;align-items:stretch}.bd-top{flex-wrap:wrap}.bd-reply p{margin-left:0}}
+.board-page .bd-back {
+    margin-bottom: 24px;
+}
+
+.bd-card {
+    padding: 32px;
+    border: 1px solid var(--board-border);
+    border-radius: 14px;
+    background: var(--board-panel);
+    margin-bottom: 20px;
+}
+
+.bd-top,
+.bd-actions,
+.bd-author,
+.bd-reactions,
+.bd-reactions span {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.bd-top {
+    justify-content: space-between;
+}
+
+.bd-category {
+    color: #eee9ff;
+    background: #39278a;
+    border-radius: 20px;
+    padding: 5px 15px;
+    font-size: 14px;
+}
+
+.bd-card h2 {
+    font-size: 28px;
+    font-weight: 700;
+    margin: 14px 0;
+    overflow-wrap: anywhere;
+}
+
+.bd-card h3 {
+    margin: 0 0 16px;
+    font-size: 20px;
+}
+
+.bd-card h3 span,
+.board-page .bd-reactions button.bd-liked {
+    color: #a184ff;
+}
+
+.bd-author {
+    color: #c8cfdf;
+    font-size: 15px;
+    flex-wrap: wrap;
+}
+
+.bd-author svg {
+    padding: 7px;
+    box-sizing: content-box;
+    background: #33415b;
+    border-radius: 50%;
+}
+
+.bd-author time,
+.bd-muted {
+    color: var(--board-muted);
+}
+
+.bd-content {
+    border-top: 1px solid var(--board-border);
+    margin-top: 20px;
+    padding: 22px 0;
+    min-height: 150px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.bd-reactions {
+    gap: 22px;
+    flex-wrap: wrap;
+}
+
+.bd-comment-form {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+
+.bd-page textarea,
+.bd-page input {
+    font: inherit;
+    color: var(--board-text);
+    background: var(--board-input);
+    border: 1px solid var(--board-border);
+    border-radius: var(--board-radius);
+    padding: 12px 16px;
+    width: 100%;
+    min-width: 0;
+}
+
+.bd-page input {
+    height: var(--board-control);
+}
+
+.bd-page textarea {
+    resize: vertical;
+    min-height: var(--board-control);
+}
+
+.bd-comment-form textarea {
+    height: 48px;
+    flex: 1;
+}
+
+.bd-reply {
+    padding: 20px 0;
+    border-bottom: 1px solid var(--board-border);
+}
+
+.bd-reply:last-child {
+    border-bottom: 0;
+}
+
+.bd-reply p {
+    margin: 10px 0 0 42px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.board-page .bd-delete-reply {
+    margin-left: auto;
+}
+
+.bd-edit {
+    display: grid;
+    gap: 14px;
+    margin: 18px 0;
+}
+
+.bd-edit textarea {
+    min-height: 220px;
+}
+
+.bd-edit .bd-actions {
+    justify-content: flex-end;
+}
+
+@media (max-width: 600px) {
+    .bd-card {
+        padding: 20px 16px;
+    }
+
+    .bd-card h2 {
+        font-size: 22px;
+    }
+
+    .bd-comment-form {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .bd-top {
+        flex-wrap: wrap;
+    }
+
+    .bd-reply p {
+        margin-left: 0;
+    }
+
+}
+
+/* ========================================= */
+/* 게시글 상세 라이트모드 */
+/* ========================================= */
+
+/* 카테고리 태그 */
+[data-theme="light"] .bd-category {
+    background-color: #E9E5FF;
+    color: #5942C7;
+}
+
+/* 댓글 수 및 좋아요 */
+[data-theme="light"] .bd-card h3 span,
+[data-theme="light"] .board-page .bd-reactions button.bd-liked {
+    color: #7054DB;
+}
+
+/* 작성자 및 댓글 작성자 */
+[data-theme="light"] .bd-author {
+    color: #64748B;
+}
+
+[data-theme="light"] .bd-author svg {
+    background-color: #E9E5FF;
+    color: #7054DB;
+}
+
+/* 입력창 안내 문구 */
+[data-theme="light"] .bd-page textarea::placeholder,
+[data-theme="light"] .bd-page input::placeholder {
+    color: var(--board-muted);
+}

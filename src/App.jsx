@@ -45,7 +45,7 @@ function App() {
                         {/* 회원가입 화면 */}
                         <Route path="/signup" element={<Signup />} />
 
-                        {/* 게시판 화면 */}
+                        {/* 공지사항 화면 */}
                         <Route path="/notice" element={<Notice />} />
 
                         {/* 면접 설정 화면 */}
@@ -59,7 +59,6 @@ function App() {
 
                         {/* AI 분석 대기화면 */}
                         <Route path="/interview/analysis" element={<InterviewAnalysis />} />
-
                     </Route>
                 </Routes>
             </BrowserRouter>

@@ -192,3 +192,36 @@
     .interview-wave.is-recording i { animation: none; }
     .interview-spin { animation: none; }
 }
+
+/* 라이트모드 면접 중단 팝업 */
+[data-theme="light"] .interview-modal {
+    background-color: #FFFFFF;
+    color: #17172E;
+    border-color: #DCD9EA;
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.18);
+}
+
+[data-theme="light"] .interview-modal-close {
+    color: #64748B;
+}
+
+[data-theme="light"] .interview-modal p {
+    color: #64748B;
+}
+
+[data-theme="light"] .interview-modal-icon {
+    background-color: #FDE8EB;
+    color: #DC2626;
+}
+
+[data-theme="light"] .interview-modal .interview-secondary {
+    color: #17172E;
+    border-color: #DCD9EA;
+}
+
+/* 라이트모드 타이머 및 오류 상태 */
+[data-theme="light"] .interview-timer.is-urgent,
+[data-theme="light"] .interview-record.is-recording,
+[data-theme="light"] .interview-voice-status.is-error {
+    color: #DC2626;
+}

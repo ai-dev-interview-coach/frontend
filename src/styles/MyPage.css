@@ -988,3 +988,189 @@
     .mypage-compare-scores strong { font-size: 20px; }
     .mypage-record-actions { padding: 10px; }
 }
+
+/* ========================================= */
+/* 마이페이지 다크모드 */
+/* ========================================= */
+
+[data-theme="dark"] .mypage {
+    --mypage-bg: #14152B;
+    --mypage-panel: #1B1C32;
+    --mypage-surface: #25263D;
+    --mypage-border: #45445F;
+    --mypage-text: #F7F5FF;
+    --mypage-muted: #B4B1C9;
+    --mypage-accent: #B69CFF;
+
+    background-color: var(--mypage-bg);
+    color: var(--mypage-text);
+    color-scheme: dark;
+}
+
+/* 프로필 및 면접 기록 카드 */
+[data-theme="dark"] .mypage-profile,
+[data-theme="dark"] .mypage-record-card {
+    background-color: var(--mypage-panel);
+    border-color: var(--mypage-border);
+}
+
+/* 보조 문구 */
+[data-theme="dark"] .mypage-title p,
+[data-theme="dark"] .mypage-user-info p,
+[data-theme="dark"] .mypage-job > span,
+[data-theme="dark"] .mypage-stat span,
+[data-theme="dark"] .mypage-date span,
+[data-theme="dark"] .mypage-score span,
+[data-theme="dark"] .mypage-empty,
+[data-theme="dark"] .mypage-preview-note,
+[data-theme="dark"] .mypage-record-actions small {
+    color: var(--mypage-muted);
+}
+
+/* 구분선 */
+[data-theme="dark"] .mypage-user,
+[data-theme="dark"] .mypage-job,
+[data-theme="dark"] .mypage-stat,
+[data-theme="dark"] .mypage-stats,
+[data-theme="dark"] .mypage-questions,
+[data-theme="dark"] .mypage-feedback,
+[data-theme="dark"] .mypage-analysis,
+[data-theme="dark"] .mypage-record-actions {
+    border-color: var(--mypage-border);
+}
+
+/* 프로필 이미지 */
+[data-theme="dark"] .mypage-avatar {
+    background: linear-gradient(
+        135deg,
+        #504477,
+        #6654AE
+    );
+}
+
+/* 직무 태그 */
+[data-theme="dark"] .mypage-tag {
+    background-color: #393057;
+    color: var(--mypage-accent);
+}
+
+/* 직무 수정 및 정렬 버튼 */
+[data-theme="dark"] .mypage-job-select button,
+[data-theme="dark"] .mypage-sort {
+    background-color: var(--mypage-surface);
+    border-color: var(--mypage-border);
+    color: var(--mypage-text);
+}
+
+/* 직무 필터 */
+[data-theme="dark"] .mypage-filter {
+    background-color: var(--mypage-panel);
+    border-color: var(--mypage-border);
+    color: var(--mypage-text);
+}
+
+[data-theme="dark"] .mypage-filter.active {
+    background: linear-gradient(135deg, #8070E9, #6245D4);
+    border-color: transparent;
+    color: #FFFFFF;
+}
+
+[data-theme="dark"] .mypage-filter:hover:not(.active) {
+    background-color: #393057;
+}
+
+/* 통계 및 제목 아이콘 */
+[data-theme="dark"] .mypage-stat-label svg,
+[data-theme="dark"] .mypage-record-detail h3 svg {
+    color: var(--mypage-accent);
+}
+
+/* 타임라인 */
+[data-theme="dark"] .mypage-timeline::before {
+    background-color: var(--mypage-border);
+}
+
+[data-theme="dark"] .mypage-dot {
+    background-color: var(--mypage-panel);
+    border-color: #665A8C;
+}
+
+[data-theme="dark"] .mypage-record.open .mypage-dot {
+    border-color: var(--mypage-accent);
+}
+
+/* 면접 기록 제목 */
+[data-theme="dark"] .mypage-record-summary {
+    color: var(--mypage-text);
+}
+
+[data-theme="dark"] .mypage-record.open .mypage-record-summary {
+    background-color: #302B49;
+}
+
+[data-theme="dark"] .mypage-score strong {
+    color: var(--mypage-accent);
+}
+
+/* 펼치기 및 접기 화살표 */
+[data-theme="dark"] .mypage-arrow {
+    border-color: var(--mypage-muted);
+}
+
+[data-theme="dark"] .mypage-record.open .mypage-arrow {
+    border-color: var(--mypage-accent);
+}
+
+/* 질문 목록 */
+[data-theme="dark"] .mypage-question {
+    color: var(--mypage-text);
+}
+
+[data-theme="dark"] .mypage-question.active {
+    background-color: #393057;
+}
+
+[data-theme="dark"] .mypage-question > span {
+    background-color: #35334F;
+}
+
+/* AI 피드백 */
+[data-theme="dark"] .mypage-feedback-box {
+    background-color: var(--mypage-surface);
+}
+
+[data-theme="dark"] .mypage-feedback-box h4 svg {
+    color: var(--mypage-accent);
+}
+
+/* 기록 비교 버튼 */
+[data-theme="dark"] .mypage-action-secondary {
+    background-color: transparent;
+    border-color: #665A8C;
+    color: var(--mypage-accent);
+}
+
+[data-theme="dark"] .mypage-record-actions small.mypage-action-error {
+    color: #FF7B8A;
+}
+
+/* 기록 비교 팝업 */
+[data-theme="dark"] .mypage-compare-modal {
+    color-scheme: dark;
+}
+
+[data-theme="dark"] .mypage-compare-select select {
+    background-color: #25263D;
+    border-color: #45445F;
+    color: #F7F5FF;
+}
+
+[data-theme="dark"] .mypage-compare-questions button {
+    border-color: #45445F;
+}
+
+[data-theme="dark"] .mypage-compare-questions button.active {
+    background-color: #7054DB;
+    border-color: #7054DB;
+    color: #FFFFFF;
+}

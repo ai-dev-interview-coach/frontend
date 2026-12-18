@@ -3,8 +3,9 @@ import logo from '../assets/icons/logo.png';
 
 import { useState } from 'react';
 import { useNavigate, Link, NavLink } from 'react-router-dom';
-import { Menu, X, Sun, LogOut } from 'lucide-react';
+import { Menu, X, Sun, Moon, LogOut } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useTheme } from '../contexts/ThemeContext';
 
 // 상단 내비게이션 메뉴 (end: 하위 경로에서는 활성화하지 않음)
 const NAV_ITEMS = [
@@ -20,6 +21,7 @@ function Header() {
 
     // 모바일에서 메뉴 펼침 여부
     const [menuOpen, setMenuOpen] = useState(false);
+    const { theme, toggleTheme } = useTheme();
 
     function closeMenu() {
         setMenuOpen(false);
@@ -71,8 +73,21 @@ function Header() {
                 <div className="header-actions">
 
                     {/* 다크·라이트 모드 전환 버튼 */}
-                    <button className="header-theme-btn" type="button" aria-label="테마 전환">
-                        <Sun size={18} />
+                    <button
+                        className="header-theme-btn"
+                        type="button"
+                        onClick={toggleTheme}
+                        aria-label={theme === 'dark'
+                            ? '라이트모드 전환'
+                            : '다크모드 전환'}
+                        title={theme === 'dark'
+                            ? '라이트모드 전환'
+                            : '다크모드 전환'}
+                    >
+                        {theme === 'dark'
+                            ? <Sun size={20} />
+                            : <Moon size={20} />
+                        }
                     </button>
 
                     {status === 'authenticated' ? (

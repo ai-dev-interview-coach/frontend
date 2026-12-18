@@ -7,6 +7,8 @@ import Header from '../components/Header';
 import heroImage from '../assets/메인화면/메인화면로고.png';
 import laptopImage from '../assets/메인화면/메인화면노트북.png';
 import '../styles/Home.css';
+import heroLightImage from '../assets/메인화면/메인화면로고_light.png';
+import laptopLightImage from '../assets/메인화면/메인화면노트북_light.png';
 
 const highlights = [
     { Icon: BarChart3, title: 'AI 면접 평가', description: '답변을 분석하고\n점수를 확인하세요' },
@@ -54,7 +56,17 @@ function Home() {
                     </div>
 
                     <div className="home-hero-image">
-                        <img src={heroImage} alt="빛나는 코드 그래픽" />
+                        <img
+                            className="home-image-dark"
+                            src={heroImage}
+                            alt="빛나는 코드 그래픽"
+                        />
+
+                        <img
+                            className="home-image-light"
+                            src={heroLightImage}
+                            alt="빛나는 코드 그래픽"
+                        />
                     </div>
                 </section>
 
@@ -114,9 +126,22 @@ function Home() {
                             </Link>
                         </div>
                         <div className="home-cta-image">
-                            <img src={laptopImage} alt="예시 면접 결과 대시보드가 표시된 노트북" />
+                            <img
+                                className="home-image-dark"
+                                src={laptopImage}
+                                alt="예시 면접 결과 대시보드가 표시된 노트북"
+                            />
+
+                            <img
+                                className="home-image-light"
+                                src={laptopLightImage}
+                                alt="예시 면접 결과 대시보드가 표시된 노트북"
+                            />
+
                             {/* 원본 시안 이미지에 포함된 이전 서비스명을 화면에서 보정 */}
-                            <span className="home-image-brand" aria-hidden="true">InterMate</span>
+                            <span className="home-image-brand" aria-hidden="true">
+                                InterMate
+                            </span>
                         </div>
                     </section>
                 </div>
