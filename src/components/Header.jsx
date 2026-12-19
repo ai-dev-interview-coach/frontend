@@ -15,6 +15,12 @@ const NAV_ITEMS = [
     { to: '/notice', label: '공지사항' },
 ];
 
+// 로그인한 회원에게만 보이는 메뉴. adminOnly 는 ADMIN 에게만 (실제 권한 검사는 백엔드가 한다)
+const MEMBER_NAV_ITEMS = [
+    { to: '/question-submissions', label: '질문 건의' },
+    { to: '/admin', label: '관리자', adminOnly: true },
+];
+
 function Header() {
     const navigate = useNavigate();
     const { user, status, logout } = useAuth();
@@ -34,6 +40,9 @@ function Header() {
     }
 
     const nickname = user?.nickname ?? '';
+    const navItems = status === 'authenticated'
+        ? [...NAV_ITEMS, ...MEMBER_NAV_ITEMS.filter((item) => !item.adminOnly || user?.role === 'ADMIN')]
+        : NAV_ITEMS;
 
     return (
         <header className={menuOpen ? 'header is-open' : 'header'}>
@@ -57,7 +66,7 @@ function Header() {
                 </button>
 
                 <nav className="header-menu" aria-label="주요 메뉴">
-                    {NAV_ITEMS.map(({ to, label, end }) => (
+                    {navItems.map(({ to, label, end }) => (
                         <NavLink
                             key={to}
                             to={to}

@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthProvider';
 import Layout from './components/Layout';
 
@@ -18,6 +18,12 @@ import InterviewResult from './pages/InterviewResult';
 import InterviewAnalysis from './pages/InterviewAnalysis';
 import NoticeWrite from './pages/NoticeWrite';
 import NoticeDetail from './pages/NoticeDetail';
+import QuestionSubmissions from './pages/QuestionSubmissions';
+import AdminLayout from './components/AdminLayout';
+import AdminMembers from './pages/admin/AdminMembers';
+import AdminMemberDetail from './pages/admin/AdminMemberDetail';
+import AdminSubmissions from './pages/admin/AdminSubmissions';
+import AdminSubmissionReview from './pages/admin/AdminSubmissionReview';
 
 function App() {
     return (
@@ -70,6 +76,18 @@ function App() {
 
                         {/* AI 분석 대기화면 */}
                         <Route path="/interview/analysis" element={<InterviewAnalysis />} />
+
+                        {/* 면접 질문 건의 (로그인 필요) */}
+                        <Route path="/question-submissions" element={<QuestionSubmissions />} />
+
+                        {/* 관리자 (ADMIN 만) */}
+                        <Route path="/admin" element={<AdminLayout />}>
+                            <Route index element={<Navigate to="submissions" replace />} />
+                            <Route path="submissions" element={<AdminSubmissions />} />
+                            <Route path="submissions/:submissionId" element={<AdminSubmissionReview />} />
+                            <Route path="members" element={<AdminMembers />} />
+                            <Route path="members/:memberId" element={<AdminMemberDetail />} />
+                        </Route>
                     </Route>
                 </Routes>
             </BrowserRouter>
