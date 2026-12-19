@@ -171,6 +171,17 @@
     color: var(--signup-muted);
 }
 
+/* 브라우저 자동완성 선택 시 기본 배경(연한 파랑)·글자색이 덮어씌워지는 것 방지 */
+.signup-input input:-webkit-autofill,
+.signup-input input:-webkit-autofill:hover,
+.signup-input input:-webkit-autofill:focus,
+.signup-input input:-webkit-autofill:active {
+    -webkit-text-fill-color: var(--signup-text);
+    caret-color: var(--signup-text);
+    /* 배경색 전환을 사실상 무한히 지연시켜 투명 배경 유지 */
+    transition: background-color 9999s ease-in-out 0s;
+}
+
 
 /* ========================================
    이메일 인증 버튼
