@@ -123,6 +123,17 @@
     color: #6B7280;
 }
 
+/* 브라우저 자동완성 선택 시 기본 배경(연한 파랑)·글자색이 덮어씌워지는 것 방지 */
+.login-input-box input:-webkit-autofill,
+.login-input-box input:-webkit-autofill:hover,
+.login-input-box input:-webkit-autofill:focus,
+.login-input-box input:-webkit-autofill:active {
+    -webkit-text-fill-color: #111827;
+    caret-color: #111827;
+    /* 배경색 전환을 사실상 무한히 지연시켜 투명 배경 유지 */
+    transition: background-color 9999s ease-in-out 0s;
+}
+
 /* 입력창 선택 시 테두리 색상 변경 */
 .login-input-box:focus-within {
     border-color: var(--primary-color);
@@ -336,6 +347,14 @@
 
 [data-theme="dark"] .login-input-box input {
     color: #F3F4F6;
+}
+
+[data-theme="dark"] .login-input-box input:-webkit-autofill,
+[data-theme="dark"] .login-input-box input:-webkit-autofill:hover,
+[data-theme="dark"] .login-input-box input:-webkit-autofill:focus,
+[data-theme="dark"] .login-input-box input:-webkit-autofill:active {
+    -webkit-text-fill-color: #F3F4F6;
+    caret-color: #F3F4F6;
 }
 
 [data-theme="dark"] .login-input-box input::placeholder {
