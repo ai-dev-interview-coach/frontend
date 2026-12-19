@@ -347,10 +347,6 @@ function InterviewSetup() {
 
                                                 <span>{item.label}</span>
 
-                                                {scope?.questionCounts && (
-                                                    <span className="interview-setup-count">{count}문항</span>
-                                                )}
-
                                                 {selected && (
                                                     <span className="interview-setup-check">
                                                         <Check size={14} />
