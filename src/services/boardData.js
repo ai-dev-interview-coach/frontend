@@ -65,8 +65,12 @@ const initialPosts = [
 const POST_KEY = 'intermate-demo-posts';
 const META_KEY = 'intermate-demo-post-meta';
 function read(key, fallback) {
-    try { return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback; }
-    catch { return fallback; }
+    try {
+        return JSON.parse(localStorage.getItem(key) || 'null') ?? fallback;
+    }
+    catch {
+        return fallback;
+    }
 }
 function savedPosts() {
     const rows = read(POST_KEY, []);

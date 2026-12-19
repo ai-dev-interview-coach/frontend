@@ -172,7 +172,9 @@ function ComparisonDialog({ record, questions, records, loadDetail, onClose }) {
     const selected = options.find(item => String(item.id) === targetId);
 
     useEffect(() => {
-        const handleKey = event => { if (event.key === 'Escape') onClose(); };
+        const handleKey = event => {
+            if (event.key === 'Escape') onClose();
+        };
         window.addEventListener('keydown', handleKey);
         return () => window.removeEventListener('keydown', handleKey);
     }, [onClose]);
@@ -222,7 +224,11 @@ function ComparisonDialog({ record, questions, records, loadDetail, onClose }) {
                 {options.length > 0 ? (
                     <div className="mypage-compare-select">
                         <select aria-label="비교할 기록" value={targetId} disabled={pending}
-                            onChange={event => { setTargetId(event.target.value); setComparison(null); setMessage(''); }}>
+                            onChange={event => {
+                                setTargetId(event.target.value);
+                                setComparison(null);
+                                setMessage('');
+                            }}>
                             <option value="">비교할 기록을 선택하세요.</option>
                             {options.map(item => <option key={item.id} value={String(item.id)}>{item.date} {item.title} ({scoreText(item.score)})</option>)}
                         </select>

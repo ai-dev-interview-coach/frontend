@@ -93,7 +93,9 @@ function Board() {
             });
 
         // 이전 요청이 늦게 도착해 새 목록을 덮어쓰지 않도록 처리
-        return () => { active = false; };
+        return () => {
+            active = false;
+        };
     }, [category, search, page, pageSize, requestKey]);
 
     // ========================================

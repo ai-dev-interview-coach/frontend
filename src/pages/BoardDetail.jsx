@@ -22,7 +22,10 @@ const toPost = data => ({
 const pending = new Map();
 function getPostOnce(id) {
     if (!pending.has(id)) {
-        pending.set(id, apiRequest(`/api/boards/${id}`).finally(() => pending.delete(id)));
+        pending.set(
+            id,
+            apiRequest(`/api/boards/${id}`).finally(() => pending.delete(id))
+        );
     }
     return pending.get(id);
 }
@@ -56,7 +59,7 @@ function Detail({ id }) {
             author: c.authorName,
             content: c.content,
             date: new Date(c.createdAt).toLocaleString('ko-KR'),
-            authorId: c.mine ? userId : null   // 내 댓글에만 삭제 버튼 표시
+            authorId: c.mine ? userId : null // 내 댓글에만 삭제 버튼 표시
         }))
     };
     const isOwner = !!post && isAuthenticated && user?.nickname === post.author;
@@ -65,19 +68,29 @@ function Detail({ id }) {
     useEffect(() => {
         let active = true;
         getPostOnce(id)
-            .then(data => { if (active) setPost(toPost(data)); })
+            .then(data => {
+                if (active) setPost(toPost(data));
+            })
             .catch(console.error)
-            .finally(() => { if (active) setLoading(false); });
-        return () => { active = false; };
+            .finally(() => {
+                if (active) setLoading(false);
+            });
+        return () => {
+            active = false;
+        };
     }, [id]);
 
     // 댓글 목록 조회 (로그인 상태가 바뀌면 '내 댓글' 여부를 다시 확인)
     useEffect(() => {
         let active = true;
         apiRequest(`/api/boards/${id}/comments`)
-            .then(data => { if (active) setComments(data); })
+            .then(data => {
+                if (active) setComments(data);
+            })
             .catch(console.error);
-        return () => { active = false; };
+        return () => {
+            active = false;
+        };
     }, [id, userId]);
 
     async function loadComments() {
@@ -92,29 +105,44 @@ function Detail({ id }) {
     // 4. 댓글 등록 및 본인 댓글 삭제
     async function addComment(event) {
         event.preventDefault();
-        if (userId === null) { navigate('/login'); return; }
+        if (userId === null) {
+            navigate('/login');
+            return;
+        }
         if (!comment.trim()) return;
         try {
-            await apiRequest(`/api/boards/${id}/comments`, { method: 'POST', body: { content: comment.trim() } });
+            await apiRequest(`/api/boards/${id}/comments`, {
+                method: 'POST',
+                body: { content: comment.trim() }
+            });
             setComment('');
             await loadComments();
-        } catch (error) { alert(error.message); }
+        } catch (error) {
+            alert(error.message);
+        }
     }
     async function updateComment(event) {
         event.preventDefault();
         if (!editText.trim()) return;
         try {
-            await apiRequest(`/api/comments/${editingId}`, { method: 'PUT', body: { content: editText.trim() } });
+            await apiRequest(`/api/comments/${editingId}`, {
+                method: 'PUT',
+                body: { content: editText.trim() }
+            });
             setEditingId(null);
             await loadComments();
-        } catch (error) { alert(error.message); }
+        } catch (error) {
+            alert(error.message);
+        }
     }
     async function deleteComment(reply) {
         if (!confirm('댓글을 삭제하시겠습니까?')) return;
         try {
             await apiRequest(`/api/comments/${reply.id}`, { method: 'DELETE' });
             await loadComments();
-        } catch (error) { alert(error.message); }
+        } catch (error) {
+            alert(error.message);
+        }
     }
 
     // 5. 본인 게시글 수정 및 삭제
@@ -122,17 +150,24 @@ function Detail({ id }) {
         event.preventDefault();
         if (!isOwner || !title.trim() || !content.trim()) return;
         try {
-            const data = await apiRequest(`/api/boards/${id}`, { method: 'PUT', body: { title: title.trim(), content: content.trim() } });
+            const data = await apiRequest(`/api/boards/${id}`, {
+                method: 'PUT',
+                body: { title: title.trim(), content: content.trim() }
+            });
             setPost(toPost(data));
             setEditing(false);
-        } catch (error) { alert(error.message); }
+        } catch (error) {
+            alert(error.message);
+        }
     }
     async function deletePost() {
         if (!isOwner || !confirm('게시글을 삭제하시겠습니까?')) return;
         try {
             await apiRequest(`/api/boards/${id}`, { method: 'DELETE' });
             navigate(`/board?category=${encodeURIComponent(post.category)}`);
-        } catch (error) { alert(error.message); }
+        } catch (error) {
+            alert(error.message);
+        }
     }
 
     if (loading) return <Header />;
@@ -143,25 +178,185 @@ function Detail({ id }) {
             <Header />
             <main className="board-page bd-page">
                 <div className="board-container">
-                    <div className="board-heading"><span className="board-heading-icon"><MessageCircle size={32} /></span><div><h1>커뮤니티</h1><p>함께 성장하는 개발자들의 공간</p></div></div>
-                    <Link className="bd-back" to={post ? `/board?category=${encodeURIComponent(post.category)}` : "/board"}><ArrowLeft size={20} /> 목록으로</Link>
-                    {!post ? <section className="bd-card">게시글을 찾을 수 없습니다.</section> : <>
-                        <section className="bd-card">
-                            <div className="bd-top"><span className="bd-category">{post.category}</span>{isOwner && !editing && <div className="bd-actions"><button type="button" onClick={() => { setTitle(post.title); setContent(post.content); setEditing(true); }}><Pencil size={17} /> 수정</button><button type="button" onClick={deletePost}><Trash2 size={17} /> 삭제</button></div>}</div>
-                            {editing && isOwner ? <form className="bd-edit" onSubmit={saveEdit}><input aria-label="제목" maxLength={100} value={title} onChange={e => setTitle(e.target.value)} required /><textarea aria-label="본문" value={content} onChange={e => setContent(e.target.value)} required /><div className="bd-actions"><button type="button" onClick={() => setEditing(false)}>취소</button><button className="bd-primary" type="submit">저장</button></div></form> : <>
-                                <h2>{post.title}</h2>
-                                <div className="bd-author"><UserRound size={20} /> {post.author}<span> | </span><time>{post.date.slice(0, 10).replaceAll('-', '.')}</time></div>
-                                <div className="bd-content">{post.content}</div>
-                            </>}
-                            <div className="bd-reactions"><button type="button" aria-pressed={liked} className={liked ? 'bd-liked' : ''} onClick={toggleLike}><Heart size={23} fill={liked ? 'currentColor' : 'none'} /> 좋아요 {post.likes}</button><span><MessageCircle size={23} /> 댓글 {post.comments}</span></div>
-                        </section>
-                        <section className="bd-card">
-                            <h3>댓글 <span>{post.comments}</span></h3>
-                            <form className="bd-comment-form" onSubmit={addComment}><textarea aria-label="댓글" placeholder={isAuthenticated ? '댓글을 입력하세요.' : '로그인 후 댓글을 작성할 수 있습니다.'} maxLength={500} value={comment} onChange={e => setComment(e.target.value)} disabled={!isAuthenticated} /><button className="bd-primary" type="submit" disabled={!isAuthenticated || !comment.trim()}>등록</button></form>
-                            {post.replies.length === 0 && <p className="bd-muted">등록된 테스트 댓글이 없습니다.</p>}
-                            {post.replies.map(reply => <article className="bd-reply" key={reply.id}><div className="bd-author"><UserRound size={20} /> {reply.author}<time>{reply.date}</time>{userId !== null && String(reply.authorId) === userId && <div className="bd-actions" style={{ marginLeft: 'auto' }}><button type="button" onClick={() => { setEditingId(reply.id); setEditText(reply.content); }}>수정</button><button type="button" onClick={() => deleteComment(reply)}>삭제</button></div>}</div>{editingId === reply.id ? <form className="bd-edit" onSubmit={updateComment}><textarea aria-label="댓글 수정" maxLength={1000} value={editText} onChange={e => setEditText(e.target.value)} required /><div className="bd-actions"><button type="button" onClick={() => setEditingId(null)}>취소</button><button className="bd-primary" type="submit">저장</button></div></form> : <p>{reply.content}</p>}</article>)}
-                        </section>
-                    </>}
+                    <div className="board-heading">
+                        <span className="board-heading-icon">
+                            <MessageCircle size={32} />
+                        </span>
+                        <div>
+                            <h1>커뮤니티</h1>
+                            <p>함께 성장하는 개발자들의 공간</p>
+                        </div>
+                    </div>
+                    <Link
+                        className="bd-back"
+                        to={
+                            post ? `/board?category=${encodeURIComponent(post.category)}` : '/board'
+                        }
+                    >
+                        <ArrowLeft size={20} /> 목록으로
+                    </Link>
+                    {!post ? (
+                        <section className="bd-card">게시글을 찾을 수 없습니다.</section>
+                    ) : (
+                        <>
+                            <section className="bd-card">
+                                <div className="bd-top">
+                                    <span className="bd-category">{post.category}</span>
+                                    {isOwner && !editing && (
+                                        <div className="bd-actions">
+                                            <button
+                                                type="button"
+                                                onClick={() => {
+                                                    setTitle(post.title);
+                                                    setContent(post.content);
+                                                    setEditing(true);
+                                                }}
+                                            >
+                                                <Pencil size={17} /> 수정
+                                            </button>
+                                            <button type="button" onClick={deletePost}>
+                                                <Trash2 size={17} /> 삭제
+                                            </button>
+                                        </div>
+                                    )}
+                                </div>
+                                {editing && isOwner ? (
+                                    <form className="bd-edit" onSubmit={saveEdit}>
+                                        <input
+                                            aria-label="제목"
+                                            maxLength={100}
+                                            value={title}
+                                            onChange={e => setTitle(e.target.value)}
+                                            required
+                                        />
+                                        <textarea
+                                            aria-label="본문"
+                                            value={content}
+                                            onChange={e => setContent(e.target.value)}
+                                            required
+                                        />
+                                        <div className="bd-actions">
+                                            <button type="button" onClick={() => setEditing(false)}>
+                                                취소
+                                            </button>
+                                            <button className="bd-primary" type="submit">
+                                                저장
+                                            </button>
+                                        </div>
+                                    </form>
+                                ) : (
+                                    <>
+                                        <h2>{post.title}</h2>
+                                        <div className="bd-author">
+                                            <UserRound size={20} /> {post.author}
+                                            <span> | </span>
+                                            <time>
+                                                {post.date.slice(0, 10).replaceAll('-', '.')}
+                                            </time>
+                                        </div>
+                                        <div className="bd-content">{post.content}</div>
+                                    </>
+                                )}
+                                <div className="bd-reactions">
+                                    <button
+                                        type="button"
+                                        aria-pressed={liked}
+                                        className={liked ? 'bd-liked' : ''}
+                                        onClick={toggleLike}
+                                    >
+                                        <Heart size={23} fill={liked ? 'currentColor' : 'none'} /> 좋아요 {post.likes}
+                                    </button>
+                                    <span>
+                                        <MessageCircle size={23} /> 댓글 {post.comments}
+                                    </span>
+                                </div>
+                            </section>
+                            <section className="bd-card">
+                                <h3>
+                                    댓글 <span>{post.comments}</span>
+                                </h3>
+                                <form className="bd-comment-form" onSubmit={addComment}>
+                                    <textarea
+                                        aria-label="댓글"
+                                        placeholder={
+                                            isAuthenticated
+                                                ? '댓글을 입력하세요.'
+                                                : '로그인 후 댓글을 작성할 수 있습니다.'
+                                        }
+                                        maxLength={500}
+                                        value={comment}
+                                        onChange={e => setComment(e.target.value)}
+                                        disabled={!isAuthenticated}
+                                    />
+                                    <button
+                                        className="bd-primary"
+                                        type="submit"
+                                        disabled={!isAuthenticated || !comment.trim()}
+                                    >
+                                        등록
+                                    </button>
+                                </form>
+                                {post.replies.length === 0 && (
+                                    <p className="bd-muted">등록된 테스트 댓글이 없습니다.</p>
+                                )}
+                                {post.replies.map(reply => (
+                                    <article className="bd-reply" key={reply.id}>
+                                        <div className="bd-author">
+                                            <UserRound size={20} /> {reply.author}
+                                            <time>{reply.date}</time>
+                                            {userId !== null &&
+                                                String(reply.authorId) === userId && (
+                                                    <div
+                                                        className="bd-actions"
+                                                        style={{ marginLeft: 'auto' }}
+                                                    >
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => {
+                                                                setEditingId(reply.id);
+                                                                setEditText(reply.content);
+                                                            }}
+                                                        >
+                                                            수정
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => deleteComment(reply)}
+                                                        >
+                                                            삭제
+                                                        </button>
+                                                    </div>
+                                                )}
+                                        </div>
+                                        {editingId === reply.id ? (
+                                            <form className="bd-edit" onSubmit={updateComment}>
+                                                <textarea
+                                                    aria-label="댓글 수정"
+                                                    maxLength={1000}
+                                                    value={editText}
+                                                    onChange={e => setEditText(e.target.value)}
+                                                    required
+                                                />
+                                                <div className="bd-actions">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => setEditingId(null)}
+                                                    >
+                                                        취소
+                                                    </button>
+                                                    <button className="bd-primary" type="submit">
+                                                        저장
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        ) : (
+                                            <p>{reply.content}</p>
+                                        )}
+                                    </article>
+                                ))}
+                            </section>
+                        </>
+                    )}
                 </div>
             </main>
         </>

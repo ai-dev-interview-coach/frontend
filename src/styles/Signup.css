@@ -440,3 +440,38 @@
 [data-theme="dark"] .signup-success {
     color: #5FDCB9;
 }
+
+/* 이메일 인증 버튼 가독성 개선 */
+.signup-verify-btn {
+    font-weight: 700;
+    white-space: nowrap;
+    color: #5942C7;
+}
+
+.signup-verify-btn:disabled {
+    opacity: 1;
+    background-color: #F1EFF8;
+    color: #625B78;
+    border-color: #D8D3E8;
+    cursor: not-allowed;
+}
+
+.signup-verify-btn:hover:not(:disabled) {
+    background-color: #DDD6FE;
+}
+
+/* 다크모드 이메일 인증 버튼 */
+[data-theme="dark"] .signup-verify-btn {
+    background-color: #292344;
+    color: #C4B5FD;
+}
+
+[data-theme="dark"] .signup-verify-btn:disabled {
+    background-color: #252D40;
+    color: #B8C1D5;
+    border-color: #475269;
+}
+
+[data-theme="dark"] .signup-verify-btn:hover:not(:disabled) {
+    background-color: #393057;
+}

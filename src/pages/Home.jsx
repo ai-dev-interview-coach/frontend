@@ -3,6 +3,8 @@ import {
     ArrowRight, BarChart3, Lightbulb, CalendarDays, Code2,
     MessagesSquare, ChartNoAxesCombined, FolderOpen, BriefcaseBusiness, PlayCircle,
 } from 'lucide-react';
+import { useLayoutEffect, useRef } from 'react';
+
 import Header from '../components/Header';
 import heroImage from '../assets/메인화면/메인화면로고.png';
 import laptopImage from '../assets/메인화면/메인화면노트북.png';
@@ -30,11 +32,64 @@ const steps = [
 ];
 
 function Home() {
+    const homeRef = useRef(null);
+
+    // 스크롤에 따른 컴포넌트 등장 효과
+    useLayoutEffect(() => {
+        if (
+            !homeRef.current ||
+            !('IntersectionObserver' in window) ||
+            window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ) return;
+
+        const elements = homeRef.current.querySelectorAll(`
+            .home-highlight,
+            .home-section-heading,
+            .home-feature-card,
+            .home-step-card,
+            .home-cta-content,
+            .home-cta-image
+        `);
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('home-reveal-visible');
+
+                        // 한 번만 실행
+                        observer.unobserve(entry.target);
+                    }
+                });
+            },
+            {
+                threshold: 0.12
+            }
+        );
+
+        elements.forEach(element => {
+            element.classList.add('home-reveal');
+            observer.observe(element);
+        });
+
+        return () => {
+            observer.disconnect();
+
+            elements.forEach(element => {
+                element.classList.remove(
+                    'home-reveal',
+                    'home-reveal-visible'
+                );
+            });
+        };
+    }, []);
+
+
     return (
         <>
             <Header />
 
-            <main className="home">
+            <main className="home" ref={homeRef}>
                 <section className="home-hero">
                     <div className="home-hero-content">
                         <h1 className="home-hero-title">

@@ -39,8 +39,8 @@ function Signup() {
 
     // 이메일 인증 진행 상태: idle → sent → verified
     const [emailStep, setEmailStep] = useState('idle');
-    const [emailMessage, setEmailMessage] = useState(null);   // { type: 'error' | 'success', text }
-    const [pending, setPending] = useState(null);             // 'send' | 'verify' | 'signup'
+    const [emailMessage, setEmailMessage] = useState(null);
+    const [pending, setPending] = useState(null);
     const [cooldown, setCooldown] = useState(0);
     const [formError, setFormError] = useState('');
 
@@ -64,19 +64,29 @@ function Signup() {
     // 이메일 인증 요청
     async function handleSendCode() {
         if (!email.trim()) {
-            setEmailMessage({ type: 'error', text: '이메일을 입력해주세요.' });
+            setEmailMessage({
+                type: 'error',
+                text: '이메일을 입력해주세요.'
+            });
             return;
         }
 
         setPending('send');
         setEmailMessage(null);
+
         try {
             await authApi.sendEmailCode(email.trim());
             setEmailStep('sent');
             setCooldown(RESEND_COOLDOWN_SECONDS);
-            setEmailMessage({ type: 'success', text: '인증번호를 보냈습니다. 메일함을 확인해주세요. (5분 안에 입력)' });
+            setEmailMessage({
+                type: 'success',
+                text: '인증번호를 보냈습니다. 메일함을 확인해주세요. (5분 안에 입력)'
+            });
         } catch (err) {
-            setEmailMessage({ type: 'error', text: err.message });
+            setEmailMessage({
+                type: 'error',
+                text: err.message
+            });
         } finally {
             setPending(null);
         }
@@ -85,18 +95,31 @@ function Signup() {
     // 인증번호 확인
     async function handleVerifyCode() {
         if (!/^\d{6}$/.test(verificationCode.trim())) {
-            setEmailMessage({ type: 'error', text: '인증번호 6자리 숫자를 입력해주세요.' });
+            setEmailMessage({
+                type: 'error',
+                text: '인증번호 6자리 숫자를 입력해주세요.'
+            });
             return;
         }
 
         setPending('verify');
         setEmailMessage(null);
+
         try {
-            await authApi.verifyEmailCode(email.trim(), verificationCode.trim());
+            await authApi.verifyEmailCode(
+                email.trim(),
+                verificationCode.trim()
+            );
             setEmailStep('verified');
-            setEmailMessage({ type: 'success', text: '이메일 인증이 완료되었습니다.' });
+            setEmailMessage({
+                type: 'success',
+                text: '이메일 인증이 완료되었습니다.'
+            });
         } catch (err) {
-            setEmailMessage({ type: 'error', text: err.message });
+            setEmailMessage({
+                type: 'error',
+                text: err.message
+            });
         } finally {
             setPending(null);
         }
@@ -111,22 +134,30 @@ function Signup() {
             setFormError('이메일 인증을 먼저 완료해주세요.');
             return;
         }
+
         if (!nickname.trim()) {
             setFormError('닉네임을 입력해주세요.');
             return;
         }
+
         if (!isValidPassword(password)) {
             setFormError(PASSWORD_RULE_MESSAGE);
             return;
         }
+
         if (password !== confirmPassword) {
             setFormError('비밀번호가 일치하지 않습니다.');
             return;
         }
 
         setPending('signup');
+
         try {
-            await authApi.signup({ email: email.trim(), password, nickname: nickname.trim() });
+            await authApi.signup({
+                email: email.trim(),
+                password,
+                nickname: nickname.trim()
+            });
         } catch (err) {
             setFormError(err.message);
             setPending(null);
@@ -200,17 +231,22 @@ function Signup() {
                                 />
                             </div>
 
+                            {/* 수정: 재발송 쿨타임 및 인증 완료 표시 */}
                             <button
                                 type="button"
                                 className="signup-verify-btn"
                                 onClick={handleSendCode}
                                 disabled={pending !== null || cooldown > 0 || emailVerified}
                             >
-                                {pending === 'send'
-                                    ? '발송 중...'
-                                    : cooldown > 0
-                                        ? `재발송 ${cooldown}s`
-                                        : emailStep === 'idle' ? '이메일 인증' : '재발송'}
+                                {emailVerified
+                                    ? '인증 완료'
+                                    : pending === 'send'
+                                        ? '발송 중...'
+                                        : cooldown > 0
+                                            ? `재발송 ${cooldown}초`
+                                            : emailStep === 'idle'
+                                                ? '이메일 인증'
+                                                : '재발송'}
                             </button>
 
                         </div>
@@ -243,15 +279,23 @@ function Signup() {
                                 onClick={handleVerifyCode}
                                 disabled={emailStep !== 'sent' || pending !== null}
                             >
-                                {emailVerified ? '인증 완료' : pending === 'verify' ? '확인 중...' : '확인'}
+                                {emailVerified
+                                    ? '인증 완료'
+                                    : pending === 'verify'
+                                        ? '확인 중...'
+                                        : '확인'}
                             </button>
 
                         </div>
 
                         {emailMessage && (
                             <p
-                                className={emailMessage.type === 'error' ? 'signup-error' : 'signup-success'}
-                                role={emailMessage.type === 'error' ? 'alert' : 'status'}
+                                className={emailMessage.type === 'error'
+                                    ? 'signup-error'
+                                    : 'signup-success'}
+                                role={emailMessage.type === 'error'
+                                    ? 'alert'
+                                    : 'status'}
                             >
                                 {emailMessage.text}
                             </p>
@@ -301,7 +345,9 @@ function Signup() {
                         </div>
 
                         {password !== '' && !isValidPassword(password) && (
-                            <p className="signup-error">{PASSWORD_RULE_MESSAGE}</p>
+                            <p className="signup-error">
+                                {PASSWORD_RULE_MESSAGE}
+                            </p>
                         )}
 
                         {/* 비밀번호 확인 */}
@@ -356,7 +402,9 @@ function Signup() {
                             className="signup-submit-btn"
                             disabled={pending !== null}
                         >
-                            {pending === 'signup' ? '가입 중...' : '회원가입'}
+                            {pending === 'signup'
+                                ? '가입 중...'
+                                : '회원가입'}
                         </button>
 
                     </form>

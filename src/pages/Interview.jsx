@@ -441,7 +441,11 @@ function InterviewSession({ sessionId }) {
                     <button type="button" className="interview-secondary"
                         onClick={() => navigate('/interview', { replace: true })}>면접 설정으로</button>
                     <button type="button" className="interview-primary"
-                        onClick={() => { setError(''); setPhase('loading'); reload(); }}>
+                        onClick={() => {
+                            setError('');
+                            setPhase('loading');
+                            reload();
+                        }}>
                         <RotateCcw size={18} /> 다시 시도
                     </button>
                 </div>
@@ -569,9 +573,15 @@ function InterviewSession({ sessionId }) {
                     <div className="interview-actions">
                         <div>
                             <button type="button" className="interview-secondary" disabled={locked}
-                                onClick={() => { cancelRecording(); updateAnswer(''); }}><Trash2 size={19} />초기화</button>
+                                onClick={() => {
+                                    cancelRecording();
+                                    updateAnswer('');
+                                }}><Trash2 size={19} />초기화</button>
                             <button ref={abortButtonRef} type="button" className="interview-secondary"
-                                onClick={() => { cancelRecording(); setAbortOpen(true); }}><Square size={18} />면접 중단</button>
+                                onClick={() => {
+                                    cancelRecording();
+                                    setAbortOpen(true);
+                                }}><Square size={18} />면접 중단</button>
                         </div>
 
                         <div>
