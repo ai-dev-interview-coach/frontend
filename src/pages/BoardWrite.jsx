@@ -1,5 +1,7 @@
 import { useContext, useRef, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 
 
@@ -411,6 +413,15 @@ function BoardWrite() {
 
                                 <div className="bw-content-count">
                                     {content.length}자
+                                </div>
+
+                                <div className="bw-markdown-preview">
+                                    <h4>미리보기</h4>
+                                    <div className="board-markdown">
+                                        <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>
+                                            {content || '작성한 내용이 여기에 표시됩니다.'}
+                                        </ReactMarkdown>
+                                    </div>
                                 </div>
 
                             </div>

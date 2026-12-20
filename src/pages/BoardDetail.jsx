@@ -1,5 +1,7 @@
 import { useContext, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 import { ArrowLeft, Heart, MessageCircle, Pencil, Trash2, UserRound } from 'lucide-react';
 import Header from '../components/Header';
 import { AuthContext } from '../contexts/AuthContext';
@@ -240,6 +242,14 @@ function Detail({ id }) {
                                             onChange={e => setContent(e.target.value)}
                                             required
                                         />
+                                        <div className="bw-markdown-preview">
+                                            <h4>미리보기</h4>
+                                            <div className="board-markdown">
+                                                <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>
+                                                    {content || '작성한 내용이 여기에 표시됩니다.'}
+                                                </ReactMarkdown>
+                                            </div>
+                                        </div>
                                         <div className="bd-actions">
                                             <button type="button" onClick={() => setEditing(false)}>
                                                 취소
@@ -259,7 +269,11 @@ function Detail({ id }) {
                                                 {post.date.slice(0, 10).replaceAll('-', '.')}
                                             </time>
                                         </div>
-                                        <div className="bd-content">{post.content}</div>
+                                        <div className="bd-content board-markdown">
+                                            <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>
+                                                {post.content}
+                                            </ReactMarkdown>
+                                        </div>
                                     </>
                                 )}
                                 <div className="bd-reactions">

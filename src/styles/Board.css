@@ -578,3 +578,70 @@
                 box-shadow 0.2s ease;
     box-shadow: 0 3px 12px rgba(112, 84, 219, 0.12);
 }
+
+/* 게시글 작성·수정 미리보기와 상세 본문 Markdown 공통 스타일 */
+.board-markdown {
+    line-height: 1.8;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.board-markdown p {
+    margin: 8px 0;
+    white-space: pre-wrap;
+}
+
+.board-markdown strong {
+    font-weight: 700;
+}
+
+.board-markdown ul,
+.board-markdown ol {
+    padding-left: 24px;
+    margin: 12px 0;
+}
+
+.board-markdown ul {
+    list-style: disc outside;
+}
+
+.board-markdown ol {
+    list-style: decimal outside;
+}
+
+.board-markdown code {
+    padding: 3px 6px;
+    border-radius: 4px;
+    background-color: var(--board-bg);
+    color: var(--board-text);
+    font-family: monospace;
+}
+
+.board-markdown pre {
+    overflow-x: auto;
+    padding: 12px;
+    background-color: var(--board-bg);
+    border-radius: 8px;
+    white-space: pre;
+}
+
+.board-markdown pre code {
+    padding: 0;
+}
+
+.board-markdown img {
+    max-width: 100%;
+    height: auto;
+}
+
+.bw-markdown-preview {
+    min-height: 120px;
+    padding: 20px;
+    border-top: 1px solid var(--board-border);
+}
+
+.bw-markdown-preview h4 {
+    margin-bottom: 12px;
+    color: var(--board-muted);
+    font-size: 14px;
+}
