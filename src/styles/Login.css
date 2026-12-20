@@ -312,6 +312,44 @@
     cursor: not-allowed;
 }
 
+/* 비밀번호 재설정 완료 안내 */
+.login-notice {
+    margin: 0;
+    color: #16A34A;
+    font-size: 14px;
+    text-align: center;
+}
+
+/* 비밀번호 찾기 링크 */
+.login-find-password {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+    font-size: 14px;
+}
+
+.login-find-password a {
+    color: #6B7280;
+    text-decoration: none;
+}
+
+.login-find-password a:hover {
+    color: #7054F5;
+    text-decoration: underline;
+}
+
+[data-theme="dark"] .login-notice {
+    color: #4ADE80;
+}
+
+[data-theme="dark"] .login-find-password a {
+    color: #ADB5C5;
+}
+
+[data-theme="dark"] .login-find-password a:hover {
+    color: #A08CFF;
+}
+
 /* 로그인 페이지 다크모드 */
 [data-theme="dark"] .login-page {
     background: #0B1120;

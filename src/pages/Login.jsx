@@ -32,6 +32,7 @@ function Login() {
 
     // 로그인 후 돌아갈 경로 (보호 페이지에서 넘어온 경우)
     const redirectTo = location.state?.from?.pathname ?? '/';
+    const notice = location.state?.notice ?? '';
 
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
@@ -139,6 +140,13 @@ function Login() {
                             </button>
                         </div>
 
+                        {/* 비밀번호 재설정 후 넘어오면 안내 */}
+                        {notice && !error && (
+                            <p className="login-notice" role="status">
+                                {notice}
+                            </p>
+                        )}
+
                         {error && (
                             <p className="login-error" role="alert">
                                 {error}
@@ -150,6 +158,10 @@ function Login() {
                         </button>
 
                     </form>
+
+                    <div className="login-find-password">
+                        <Link to="/password-reset">비밀번호를 잊으셨나요?</Link>
+                    </div>
 
                     {/* 회원가입 영역 */}
                     <div className="login-signup">

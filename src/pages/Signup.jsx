@@ -7,20 +7,11 @@ import Header from '../components/Header';
 import '../styles/Signup.css';
 import { useAuth } from '../hooks/useAuth';
 import * as authApi from '../services/authApi';
+import { isValidPassword, PASSWORD_RULE_MESSAGE } from '../utils/password';
 
 // 백엔드 정책과 맞춘 값 (PasswordPolicy, EmailVerificationProperties, SignupRequest)
 const RESEND_COOLDOWN_SECONDS = 60;
 const NICKNAME_MAX_LENGTH = 50;
-const PASSWORD_RULE_MESSAGE = '비밀번호는 영문·숫자·특수문자를 모두 포함한 8~20자여야 합니다.';
-
-function isValidPassword(password) {
-    return password.length >= 8
-        && password.length <= 20
-        && !/\s/.test(password)
-        && /[A-Za-z]/.test(password)
-        && /[0-9]/.test(password)
-        && /[!-/:-@[-`{-~]/.test(password);
-}
 
 function Signup() {
     const { login, isAuthenticated } = useAuth();

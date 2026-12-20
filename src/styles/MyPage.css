@@ -125,6 +125,11 @@
     overflow-wrap: anywhere;
 }
 
+/* 비밀번호 변경 버튼 */
+.mypage-password-btn {
+    margin-top: 12px;
+}
+
 /* 직무 공통 태그 */
 .mypage-tag {
     display: inline-flex;
