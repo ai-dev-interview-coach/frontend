@@ -3,6 +3,9 @@
     --primary-color: #6366F1;
     --background-color: #0B1120;
     --text-color: #FFFFFF;
+
+    /* 페이지 제목 영역 글꼴 */
+    --font-heading: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
 }
 
 /* 전체 요소 기본 설정 */
@@ -49,4 +52,15 @@ body {
     margin-left: 1px;
     font-weight: 400;
     opacity: 0.55;
+}
+
+
+/* 페이지 제목 영역(면접·게시판·공지사항·마이페이지 등) 공통 글꼴 */
+:is(.interview-setup-heading, .board-heading, .notice-heading, .mypage-title, .admin-heading, .result-heading, .bw-write-heading) {
+    font-family: var(--font-heading);
+}
+
+:is(.interview-setup-heading h1, .board-heading h1, .notice-title, .mypage-title h1, .admin-heading h1, .result-heading h1, .bw-write-heading h2) {
+    font-weight: 800;
+    letter-spacing: -0.03em;
 }
