@@ -21,7 +21,7 @@ export function verifyEmailCode(email, code) {
     return apiRequest('/api/auth/email/verify', { method: 'POST', body: { email, code }, auth: false });
 }
 
-/** 회원가입 3단계: 인증된 이메일로 가입. 응답은 { email, nickname } (토큰은 주지 않음) */
+/** 회원가입 3단계: 인증된 이메일로 가입. 응답은 { email, nickname, nicknameTag } (토큰은 주지 않음) */
 export function signup({ email, password, nickname }) {
     return apiRequest('/api/auth/signup', { method: 'POST', body: { email, password, nickname }, auth: false });
 }
@@ -39,7 +39,7 @@ export function reissue() {
     return reissueAccessToken();
 }
 
-/** 내 정보: { id, email, nickname, role } */
+/** 내 정보: { id, email, nickname, nicknameTag, role } */
 export function getMe() {
     return apiRequest('/api/members/me');
 }

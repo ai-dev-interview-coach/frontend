@@ -3,6 +3,7 @@ import Pagination from '../../components/Pagination';
 import { useAsyncData } from '../../hooks/useAsyncData';
 import { getAdminSubmissions } from '../../services/adminApi';
 import { DIFFICULTY_LABELS, SUBMISSION_STATUS_LABELS, formatDateTime } from '../../utils/labels';
+import Nickname from '../../components/Nickname';
 
 const PAGE_SIZE = 20;
 
@@ -79,7 +80,7 @@ function AdminSubmissions() {
                             <div className="admin-list-meta">
                                 <span>{item.categoryName}</span>
                                 <span>{DIFFICULTY_LABELS[item.difficulty]}</span>
-                                <span>{item.submitterNickname}</span>
+                                <span><Nickname name={item.submitterNickname} tag={item.submitterNicknameTag} /></span>
                                 <span>{formatDateTime(item.createdAt)}</span>
                             </div>
                         </button>

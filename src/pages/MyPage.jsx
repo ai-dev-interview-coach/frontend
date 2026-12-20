@@ -18,6 +18,7 @@ import {
     Check,
     CircleAlert, RotateCcw, GitCompare, X
 } from 'lucide-react';
+import Nickname from '../components/Nickname';
 
 // JSON 형태의 피드백 데이터를 배열로 변환
 const parseList = (value) => {
@@ -547,7 +548,7 @@ function MyPageContent({ isPreview, status }) {
                             </div>
 
                             <div className="mypage-user-info">
-                                <h2>{member?.nickname ?? '-'}</h2>
+                                <h2>{member ? <Nickname name={member.nickname} tag={member.nicknameTag} /> : '-'}</h2>
                                 <p>{member?.email ?? '-'}</p>
                             </div>
 

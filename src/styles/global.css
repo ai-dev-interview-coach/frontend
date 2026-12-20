@@ -43,3 +43,10 @@ body {
     --background-color: #F5F5FC;
     --text-color: #17172E;
 }
+
+/* 닉네임 태그 (#0427): 같은 닉네임을 쓰는 회원을 구분한다 */
+.nickname-tag {
+    margin-left: 1px;
+    font-weight: 400;
+    opacity: 0.55;
+}

@@ -7,6 +7,7 @@ import { getAdminMembers } from '../../services/adminApi';
 import {
     MEMBER_STATUS_LABELS, PROVIDER_LABELS, ROLE_LABELS, formatDateTime,
 } from '../../utils/labels';
+import Nickname from '../../components/Nickname';
 
 const PAGE_SIZE = 20;
 
@@ -100,7 +101,7 @@ function AdminMembers() {
                                 onKeyDown={(e) => e.key === 'Enter' && navigate('/admin/members/' + member.id)}
                             >
                                 <td>{member.id}</td>
-                                <td>{member.nickname}</td>
+                                <td><Nickname name={member.nickname} tag={member.nicknameTag} /></td>
                                 <td>{member.email ?? '-'}</td>
                                 <td>{PROVIDER_LABELS[member.provider] ?? '이메일'}</td>
                                 <td>
