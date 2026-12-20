@@ -6,6 +6,7 @@ import { AuthContext } from '../contexts/AuthContext';
 import { apiRequest } from '../services/apiClient';
 import '../styles/Board.css';
 import '../styles/BoardDetail.css';
+import Nickname from '../components/Nickname';
 
 // 백엔드 응답을 화면에서 쓰던 이름으로 변환 (좋아요는 API 연결 전이라 0)
 const categoryNames = { INFO: '정보용', COMMUNITY: '소통용', SUGGESTION: '건의용' };
@@ -13,6 +14,7 @@ const toPost = data => ({
     ...data,
     category: categoryNames[data.boardType],
     author: data.nickName,
+    authorTag: data.nicknameTag,
     date: data.createdAt,
     likes: 0,
     likedBy: []
@@ -57,12 +59,15 @@ function Detail({ id }) {
         replies: comments.map(c => ({
             id: c.id,
             author: c.authorName,
+            authorTag: c.authorNicknameTag,
             content: c.content,
             date: new Date(c.createdAt).toLocaleString('ko-KR'),
             authorId: c.mine ? userId : null // 내 댓글에만 삭제 버튼 표시
         }))
     };
-    const isOwner = !!post && isAuthenticated && user?.nickname === post.author;
+    // 닉네임은 중복될 수 있어 태그까지 같아야 내 글이다
+    const isOwner = !!post && isAuthenticated
+        && user?.nickname === post.author && user?.nicknameTag === post.authorTag;
     const liked = false;
 
     useEffect(() => {
@@ -248,7 +253,7 @@ function Detail({ id }) {
                                     <>
                                         <h2>{post.title}</h2>
                                         <div className="bd-author">
-                                            <UserRound size={20} /> {post.author}
+                                            <UserRound size={20} /> <Nickname name={post.author} tag={post.authorTag} />
                                             <span> | </span>
                                             <time>
                                                 {post.date.slice(0, 10).replaceAll('-', '.')}
@@ -302,7 +307,7 @@ function Detail({ id }) {
                                 {post.replies.map(reply => (
                                     <article className="bd-reply" key={reply.id}>
                                         <div className="bd-author">
-                                            <UserRound size={20} /> {reply.author}
+                                            <UserRound size={20} /> <Nickname name={reply.author} tag={reply.authorTag} />
                                             <time>{reply.date}</time>
                                             {userId !== null &&
                                                 String(reply.authorId) === userId && (

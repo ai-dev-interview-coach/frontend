@@ -9,6 +9,7 @@ import { getCategories } from '../../services/interviewApi';
 import {
     DIFFICULTY_LABELS, SUBMISSION_STATUS_LABELS, formatDateTime, toCategoryGroups,
 } from '../../utils/labels';
+import Nickname from '../../components/Nickname';
 
 const MAX_SCORE = 100;      // 핵심 포인트 weight 합 (백엔드 grading.scoring.max-score)
 const MAX_CRITERIA = 9;     // KP1~KP9, MC1~MC9
@@ -103,7 +104,7 @@ function SubmissionCard({ submission }) {
                 <dt>제출자</dt>
                 <dd>
                     <Link to={'/admin/members/' + submission.submitterId} className="admin-link">
-                        {submission.submitterNickname}
+                        <Nickname name={submission.submitterNickname} tag={submission.submitterNicknameTag} />
                     </Link>
                     {submission.submitterEmail && <span className="admin-muted"> ({submission.submitterEmail})</span>}
                 </dd>
@@ -129,7 +130,9 @@ function ReviewResult({ submission }) {
             <div className="admin-card-header"><h2>검토 결과</h2></div>
             <dl className="admin-dl">
                 <dt>결과</dt><dd>{SUBMISSION_STATUS_LABELS[submission.status]}</dd>
-                <dt>검토자</dt><dd>{submission.reviewerNickname ?? '-'}</dd>
+                <dt>검토자</dt><dd>{submission.reviewerNickname
+                    ? <Nickname name={submission.reviewerNickname} tag={submission.reviewerNicknameTag} />
+                    : '-'}</dd>
                 <dt>검토일</dt><dd>{formatDateTime(submission.reviewedAt)}</dd>
                 <dt>{submission.status === 'REJECTED' ? '반려 사유' : '메모'}</dt>
                 <dd className="admin-pre">{submission.reviewComment || '-'}</dd>

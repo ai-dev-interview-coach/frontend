@@ -18,6 +18,7 @@ import Header from '../components/Header';
 import { AuthContext } from '../contexts/AuthContext';
 import '../styles/Board.css';
 import { apiRequest } from '../services/apiClient';
+import Nickname from '../components/Nickname';
 
 // ========================================
 // 1. 게시판 카테고리
@@ -251,7 +252,7 @@ function Board() {
 
                                         <div className="board-author">
                                             <UserRound size={19} />
-                                            {post.nickName}
+                                            <Nickname name={post.nickName} tag={post.nicknameTag} />
                                         </div>
 
                                         <span className="board-date">

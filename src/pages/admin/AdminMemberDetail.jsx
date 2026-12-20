@@ -6,6 +6,7 @@ import {
     MEMBER_STATUS_LABELS, PROVIDER_LABELS, ROLE_LABELS, SESSION_STATUS_LABELS,
     SUBMISSION_STATUS_LABELS, formatDateTime,
 } from '../../utils/labels';
+import Nickname from '../../components/Nickname';
 
 function AdminMemberDetail() {
     const { memberId } = useParams();
@@ -24,7 +25,7 @@ function AdminMemberDetail() {
                 <div className="admin-grid">
                     <section className="admin-card">
                         <div className="admin-card-header">
-                            <h2>{member.nickname}</h2>
+                            <h2><Nickname name={member.nickname} tag={member.nicknameTag} /></h2>
                             <span className={'admin-badge is-' + member.status.toLowerCase()}>
                                 {MEMBER_STATUS_LABELS[member.status]}
                             </span>
