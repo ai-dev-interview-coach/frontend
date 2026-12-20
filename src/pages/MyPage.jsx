@@ -549,6 +549,16 @@ function MyPageContent({ isPreview, status }) {
                             <div className="mypage-user-info">
                                 <h2>{member ? <Nickname name={member.nickname} tag={member.nicknameTag} /> : '-'}</h2>
                                 <p>{member?.email ?? '-'}</p>
+                                {/* 이메일 가입 회원만 비밀번호를 바꿀 수 있다 */}
+                                {!isPreview && member?.hasPassword && (
+                                    <button
+                                        type="button"
+                                        className="mypage-action-secondary mypage-password-btn"
+                                        onClick={() => navigate('/mypage/password')}
+                                    >
+                                        비밀번호 변경
+                                    </button>
+                                )}
                             </div>
 
                         </div>

@@ -11,6 +11,8 @@ import Board from './pages/Board';
 import BoardWrite from './pages/BoardWrite';
 import BoardDetail from './pages/BoardDetail';
 import Signup from './pages/Signup';
+import PasswordReset from './pages/PasswordReset';
+import PasswordChange from './pages/PasswordChange';
 import Notice from './pages/Notice';
 import InterviewSetup from './pages/InterviewSetup';
 import Interview from './pages/Interview';
@@ -42,6 +44,9 @@ function App() {
                         {/* 마이페이지 */}
                         <Route path="/mypage" element={<MyPage />} />
 
+                        {/* 비밀번호 변경 (로그인 필요) */}
+                        <Route path="/mypage/password" element={<PasswordChange />} />
+
                         {/* 게시판 */}
                         <Route path="/board" element={<Board />} />
 
@@ -52,6 +57,9 @@ function App() {
 
                         {/* 회원가입 화면 */}
                         <Route path="/signup" element={<Signup />} />
+
+                        {/* 비밀번호 찾기 */}
+                        <Route path="/password-reset" element={<PasswordReset />} />
 
                         {/* 공지사항 화면 */}
                         <Route path="/notice" element={<Notice />} />
