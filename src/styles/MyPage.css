@@ -44,7 +44,7 @@
 /* 직접 작성한 부분 - 프로필 전체 레이아웃 */
 .mypage-profile {
     display: grid;
-    grid-template-columns: 1fr 1fr 1.4fr;
+    grid-template-columns: 1fr 1.6fr;
     align-items: center;
     min-height: 124px;
     padding: 22px 32px;
@@ -125,29 +125,6 @@
     overflow-wrap: anywhere;
 }
 
-/* 관심 직무 영역 */
-.mypage-job {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-
-    padding: 0 32px;
-    border-right: 1px solid #E2E2EB;
-}
-
-/* 관심 직무 안내 문구 */
-.mypage-job > span {
-    font-size: 16px;
-    color: #475569;
-}
-
-/* 관심 직무 및 수정 버튼 배치 */
-.mypage-job-select {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-}
-
 /* 직무 공통 태그 */
 .mypage-tag {
     display: inline-flex;
@@ -163,25 +140,6 @@
     font-size: 14px;
     font-weight: 600;
     white-space: nowrap;
-}
-
-/* 관심 직무 수정 버튼 */
-.mypage-job-select button {
-    width: 42px;
-    height: 34px;
-
-    /* 추가: 연필 아이콘 중앙 정렬 */
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    background-color: #FFFFFF;
-    border: 1px solid #DCDCE5;
-    border-radius: 8px;
-
-    color: #111827;
-    font-size: 20px;
-    cursor: pointer;
 }
 
 /* 통계 전체 영역 */
@@ -773,11 +731,12 @@
 /* 태블릿: 프로필 정보와 통계를 두 줄로 */
 @media (max-width: 1100px) {
     .mypage-profile {
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: minmax(0, 1fr);
         row-gap: 20px;
     }
 
-    .mypage-job {
+    .mypage-user {
+        padding-right: 0;
         border-right: none;
     }
 
@@ -853,13 +812,6 @@
 
     .mypage-user-info h2 {
         font-size: 20px;
-    }
-
-    .mypage-job {
-        flex-direction: row;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0;
     }
 
     .mypage-stats {
@@ -1256,7 +1208,6 @@
 /* 보조 문구 */
 [data-theme="dark"] .mypage-title p,
 [data-theme="dark"] .mypage-user-info p,
-[data-theme="dark"] .mypage-job > span,
 [data-theme="dark"] .mypage-stat span,
 [data-theme="dark"] .mypage-date span,
 [data-theme="dark"] .mypage-score span,
@@ -1268,7 +1219,6 @@
 
 /* 구분선 */
 [data-theme="dark"] .mypage-user,
-[data-theme="dark"] .mypage-job,
 [data-theme="dark"] .mypage-stat,
 [data-theme="dark"] .mypage-stats,
 [data-theme="dark"] .mypage-questions,
@@ -1293,8 +1243,7 @@
     color: var(--mypage-accent);
 }
 
-/* 직무 수정 및 정렬 버튼 */
-[data-theme="dark"] .mypage-job-select button,
+/* 정렬 버튼 */
 [data-theme="dark"] .mypage-sort {
     background-color: var(--mypage-surface);
     border-color: var(--mypage-border);

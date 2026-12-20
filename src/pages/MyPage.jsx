@@ -14,7 +14,6 @@ import {
     CircleHelp,
     MessageSquare,
     ChartNoAxesColumnIncreasing,
-    Pencil,
     Check,
     CircleAlert, RotateCcw, GitCompare, X
 } from 'lucide-react';
@@ -118,7 +117,7 @@ const normalizeAnalysis = (value) => {
 };
 
 const ALLOW_MYPAGE_PREVIEW = false;
-const previewMember = { nickname: '홍길동 (예시)', email: 'hong@example.com', interestJob: '프론트엔드' };
+const previewMember = { nickname: '홍길동 (예시)', email: 'hong@example.com' };
 const previewSummary = { completedSessions: 2, avgTotalScore: 80, highestScore: 85 };
 const previewRecords = [
     { id: 'preview-2', date: '2026-12-17', time: '15:30', title: 'React 재면접 연습', category: '프론트엔드', score: 85 },
@@ -552,26 +551,6 @@ function MyPageContent({ isPreview, status }) {
                                 <p>{member?.email ?? '-'}</p>
                             </div>
 
-                        </div>
-
-                        {/* 관심 직무 */}
-                        <div className="mypage-job">
-                            <span>관심 직무</span>
-
-                            <div className="mypage-job-select">
-                                <span className="mypage-tag">
-                                    {member?.interestJob ?? '미설정'}
-                                </span>
-
-                                <button
-                                    type="button"
-                                    aria-label="관심 직무 수정"
-                                    title="관심 직무 수정 API 연동 예정"
-                                    disabled
-                                >
-                                    <Pencil size={19} aria-hidden="true" />
-                                </button>
-                            </div>
                         </div>
 
                         {/* 면접 통계 */}
