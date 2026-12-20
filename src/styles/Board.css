@@ -76,7 +76,7 @@
     outline-offset: 2px;
 }
 
-.board-page :is(.board-write-button, .bw-secondary-button, .bw-submit-button, .bd-back, .bd-actions button, .bd-primary, .bd-reactions button, .bd-delete-reply, .bw-back) {
+.board-page :is(.board-write-button, .bw-secondary-button, .bw-submit-button, .bd-back, .bd-actions button, .bd-primary, .bd-delete-reply, .bw-back) {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -105,7 +105,7 @@
     background: var(--board-hover);
 }
 
-.board-page :is(.bw-secondary-button, .bw-back, .bd-back, .bd-actions button, .bd-reactions button, .bd-delete-reply):hover:not(:disabled) {
+.board-page :is(.bw-secondary-button, .bw-back, .bd-back, .bd-actions button, .bd-delete-reply):hover:not(:disabled) {
     border-color: #977aff;
 }
 
@@ -479,7 +479,6 @@
     .bw-back,
     .bd-back,
     .bd-actions button,
-    .bd-reactions button,
     .bd-delete-reply
 ) {
     background-color: #FFFFFF;

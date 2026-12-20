@@ -45,8 +45,7 @@
     font-size: 20px;
 }
 
-.bd-card h3 span,
-.board-page .bd-reactions button.bd-liked {
+.bd-card h3 span {
     color: #a184ff;
 }
 
@@ -188,9 +187,8 @@
     color: #5942C7;
 }
 
-/* 댓글 수 및 좋아요 */
-[data-theme="light"] .bd-card h3 span,
-[data-theme="light"] .board-page .bd-reactions button.bd-liked {
+/* 댓글 수 */
+[data-theme="light"] .bd-card h3 span {
     color: #7054DB;
 }
 

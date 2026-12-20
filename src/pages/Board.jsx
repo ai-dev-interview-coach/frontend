@@ -159,7 +159,6 @@ function Board() {
                                 title="현재 서버는 최신순만 지원합니다."
                             >
                                 <option value="latest">최신순</option>
-                                <option value="likes" disabled>좋아요순 (준비 중)</option>
                             </select>
 
                             <label className="board-my-posts">

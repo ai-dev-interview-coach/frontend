@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { ArrowLeft, Heart, MessageCircle, Pencil, Trash2, UserRound } from 'lucide-react';
+import { ArrowLeft, MessageCircle, Pencil, Trash2, UserRound } from 'lucide-react';
 import Header from '../components/Header';
 import { AuthContext } from '../contexts/AuthContext';
 import { apiRequest } from '../services/apiClient';
@@ -11,16 +11,14 @@ import '../styles/Board.css';
 import '../styles/BoardDetail.css';
 import Nickname from '../components/Nickname';
 
-// 백엔드 응답을 화면에서 쓰던 이름으로 변환 (좋아요는 API 연결 전이라 0)
+// 백엔드 응답을 화면에서 쓰던 이름으로 변환
 const categoryNames = { INFO: '정보용', COMMUNITY: '소통용', SUGGESTION: '건의용' };
 const toPost = data => ({
     ...data,
     category: categoryNames[data.boardType],
     author: data.nickName,
     authorTag: data.nicknameTag,
-    date: data.createdAt,
-    likes: 0,
-    likedBy: []
+    date: data.createdAt
 });
 
 // StrictMode에서 effect가 두 번 실행돼도 상세 조회는 한 번만 요청 (조회수 중복 증가 방지)
@@ -81,7 +79,6 @@ function Detail({ id }) {
     };
     // 닉네임은 중복될 수 있어 태그까지 같아야 내 글이다
     const isOwner = isAuthenticated && isBoardOwner(user, post);
-    const liked = false;
 
     useEffect(() => {
         let active = true;
@@ -132,12 +129,7 @@ function Detail({ id }) {
             : previous);
     }
 
-    // 3. 좋아요 (백엔드 API 연결 전)
-    function toggleLike() {
-        alert('좋아요 기능은 준비 중입니다.');
-    }
-
-    // 4. 댓글 등록·수정·삭제
+    // 3. 댓글 등록·수정·삭제
     async function addComment(event) {
         event.preventDefault();
         if (userId === null) {
@@ -202,7 +194,7 @@ function Detail({ id }) {
         }
     }
 
-    // 5. 본인 게시글 수정 및 삭제
+    // 4. 본인 게시글 수정 및 삭제
     async function saveEdit(event) {
         event.preventDefault();
         if (!isOwner || postBusy || !title.trim() || !content.trim()) return;
@@ -238,7 +230,7 @@ function Detail({ id }) {
 
     if (loading) return <Header />;
 
-    // 6. 화면 구성
+    // 5. 화면 구성
     return (
         <>
             <Header />
@@ -339,14 +331,6 @@ function Detail({ id }) {
                                     </>
                                 )}
                                 <div className="bd-reactions">
-                                    <button
-                                        type="button"
-                                        aria-pressed={liked}
-                                        className={liked ? 'bd-liked' : ''}
-                                        onClick={toggleLike}
-                                    >
-                                        <Heart size={23} fill={liked ? 'currentColor' : 'none'} /> 좋아요 {post.likes}
-                                    </button>
                                     <span>
                                         <MessageCircle size={23} /> 댓글 {post.comments}
                                     </span>
