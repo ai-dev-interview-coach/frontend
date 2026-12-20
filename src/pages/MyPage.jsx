@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import Header from '../components/Header';
 import '../styles/MyPage.css';
 import { apiRequest } from '../services/apiClient';
-import { retryInterview } from '../services/interviewApi';
+import { retryInterview, getComparableInterviews, compareInterviews } from '../services/interviewApi';
 import { AuthContext } from '../contexts/AuthContext';
 
 import {
@@ -162,14 +162,111 @@ function scoreText(score) {
     return score == null ? '—' : score + '점';
 }
 
-function ComparisonDialog({ record, questions, records, loadDetail, onClose }) {
-    const options = records.filter(item => item.id !== record.id && item.category === record.category);
+// 서버 목록과 비교 후보에서 같은 화면용 기록 구조 사용
+function mapInterviewRecord(record) {
+    const completedAt = record.completedAt ?? record.completeAt;
+    const dateTime = formatDateTime(completedAt);
+    return {
+        id: record.interviewId,
+        date: dateTime.date,
+        time: dateTime.time,
+        completedAt,
+        title: `${record.categoryName ?? '면접'} 면접 연습`,
+        category: record.categoryName ?? '기타',
+        score: record.totalScore,
+        questions: []
+    };
+}
+
+function orderComparisonRecords(first, second) {
+    const a = Date.parse(first.completedAt ?? (first.date + 'T' + first.time));
+    const b = Date.parse(second.completedAt ?? (second.date + 'T' + second.time));
+    if (Number.isFinite(a) && Number.isFinite(b) && a !== b) {
+        return a < b ? [first, second] : [second, first];
+    }
+    // 같은 시각에 완료되었거나 날짜가 없는 경우 기록 ID로 순서 결정
+    return String(first.id).localeCompare(String(second.id), undefined, { numeric: true }) <= 0
+        ? [first, second] : [second, first];
+}
+
+function scoreDiffText(value) {
+    return value == null ? '—' : (value > 0 ? '+' : '') + value + '점';
+}
+
+function CompareAnswer({ label, answer }) {
+    return (
+        <div>
+            <h4>{label} · {scoreText(answer?.score)}</h4>
+            {answer ? (
+                <>
+                    <p>{answer.answerText || '답변 없음'}</p>
+                    {answer.strengths && (
+                        <><h4>강점</h4><p>{parseList(answer.strengths).join('\n')}</p></>
+                    )}
+                    {answer.improvements && (
+                        <><h4>개선점</h4><p>{parseList(answer.improvements).join('\n')}</p></>
+                    )}
+                </>
+            ) : <p className="mypage-compare-muted">이 면접에서는 출제되지 않은 질문입니다.</p>}
+        </div>
+    );
+}
+
+// 미리보기 전용 데이터에서만 비교 결과를 구성한다 (실제 기록에는 사용하지 않음)
+function previewComparison(before, after) {
+    const beforeQuestions = previewDetails[before.id] ?? [];
+    const afterQuestions = previewDetails[after.id] ?? [];
+    const texts = [...new Set([...beforeQuestions, ...afterQuestions].map(item => item.text))];
+    const snapshot = item => item ? {
+        answerText: item.myAnswer, score: item.score,
+        strengths: item.strengths, improvements: item.improvements
+    } : null;
+    const summary = item => ({ totalScore: item.score, completedAt: item.date + 'T' + item.time });
+    return {
+        base: summary(before), target: summary(after),
+        totalScoreDiff: before.score != null && after.score != null ? after.score - before.score : null,
+        questions: texts.map((question, index) => {
+            const base = snapshot(beforeQuestions.find(item => item.text === question));
+            const target = snapshot(afterQuestions.find(item => item.text === question));
+            return {
+                questionId: index, question, base, target, followUp: false,
+                scoreDiff: base?.score != null && target?.score != null ? target.score - base.score : null
+            };
+        })
+    };
+}
+
+function ComparisonDialog({ record, records, isPreview, onClose }) {
+    const [options, setOptions] = useState([]);
+    const [optionsLoading, setOptionsLoading] = useState(true);
+    const [optionsError, setOptionsError] = useState('');
+    const [reload, setReload] = useState(0);
     const [targetId, setTargetId] = useState('');
     const [comparison, setComparison] = useState(null);
     const [questionIndex, setQuestionIndex] = useState(0);
     const [pending, setPending] = useState(false);
     const [message, setMessage] = useState('');
     const selected = options.find(item => String(item.id) === targetId);
+
+    useEffect(() => {
+        let active = true;
+        const request = isPreview
+            ? Promise.resolve(records.filter(item => item.id !== record.id && item.category === record.category))
+            : getComparableInterviews(record.id).then(data => {
+                if (!Array.isArray(data)) throw new Error('비교 후보 응답 형식이 올바르지 않습니다.');
+                return data.map(mapInterviewRecord);
+            });
+        request.then(items => {
+            if (!active) return;
+            setOptions(items);
+            setOptionsError('');
+        }).catch(error => {
+            if (active) setOptionsError(error.message || '비교 후보를 불러오지 못했습니다.');
+        }).finally(() => {
+            if (active) setOptionsLoading(false);
+        });
+        return () => { active = false; };
+    }, [record.id, record.category, records, isPreview, reload]);
 
     useEffect(() => {
         const handleKey = event => {
@@ -185,32 +282,28 @@ function ComparisonDialog({ record, questions, records, loadDetail, onClose }) {
         setMessage('');
         setComparison(null);
         try {
-            const otherQuestions = await loadDetail(selected.id);
-            if (!otherQuestions) throw new Error('기록 조회 실패');
-            const sameQuestions = otherQuestions.length === questions.length &&
-                questions.every((question, index) => question.text && question.text.trim() === otherQuestions[index]?.text?.trim());
-            if (!sameQuestions) {
-                setMessage('질문 구성이 동일한 면접 기록만 비교할 수 있습니다.');
-                return;
+            // 이전 면접을 base, 이후 면접을 target으로 요청해 점수 변화의 부호를 일관되게 유지
+            const [before, after] = orderComparisonRecords(record, selected);
+            const data = isPreview
+                ? previewComparison(before, after)
+                : await compareInterviews(before.id, after.id);
+            if (!data?.base || !data?.target || !Array.isArray(data.questions)) {
+                throw new Error('면접 비교 응답 형식이 올바르지 않습니다.');
             }
-            const currentDate = record.date + 'T' + record.time;
-            const selectedDate = selected.date + 'T' + selected.time;
-            const currentIsLater = currentDate >= selectedDate;
-            setComparison(currentIsLater
-                ? { before: selected, after: record, beforeQuestions: otherQuestions, afterQuestions: questions }
-                : { before: record, after: selected, beforeQuestions: questions, afterQuestions: otherQuestions });
+            setComparison(data);
             setQuestionIndex(0);
-        } catch {
-            setMessage('비교할 면접 기록을 불러오지 못했습니다.');
+        } catch (error) {
+            setMessage(error.message || '비교할 면접 기록을 불러오지 못했습니다.');
         } finally {
             setPending(false);
         }
     }
 
-    const beforeQuestion = comparison?.beforeQuestions[questionIndex];
-    const afterQuestion = comparison?.afterQuestions[questionIndex];
-    const delta = comparison && comparison.before.score != null && comparison.after.score != null
-        ? comparison.after.score - comparison.before.score : null;
+    const question = comparison?.questions[questionIndex];
+    const dateLabel = summary => {
+        const { date, time } = formatDateTime(summary?.completedAt);
+        return [date, time].filter(Boolean).join(' ');
+    };
 
     return (
         <div className="mypage-compare-overlay" onClick={onClose}>
@@ -220,8 +313,19 @@ function ComparisonDialog({ record, questions, records, loadDetail, onClose }) {
                     <h2 id="mypage-compare-title"><GitCompare size={24} /> 면접 기록 비교</h2>
                     <button type="button" aria-label="닫기" onClick={onClose}><X size={24} /></button>
                 </div>
-                <p className="mypage-compare-muted">동일한 질문 구성의 이전·이후 면접 기록을 비교합니다.</p>
-                {options.length > 0 ? (
+                <p className="mypage-compare-muted">같은 직무의 면접 기록을 질문별로 비교합니다.</p>
+                {optionsLoading ? (
+                    <p className="mypage-compare-muted" role="status">비교할 기록을 불러오는 중입니다.</p>
+                ) : optionsError ? (
+                    <div>
+                        <p className="mypage-compare-muted" role="alert">{optionsError}</p>
+                        <button type="button" className="mypage-action-secondary" onClick={() => {
+                            setOptionsLoading(true);
+                            setOptionsError('');
+                            setReload(value => value + 1);
+                        }}>다시 시도</button>
+                    </div>
+                ) : options.length > 0 ? (
                     <div className="mypage-compare-select">
                         <select aria-label="비교할 기록" value={targetId} disabled={pending}
                             onChange={event => {
@@ -230,29 +334,45 @@ function ComparisonDialog({ record, questions, records, loadDetail, onClose }) {
                                 setMessage('');
                             }}>
                             <option value="">비교할 기록을 선택하세요.</option>
-                            {options.map(item => <option key={item.id} value={String(item.id)}>{item.date} {item.title} ({scoreText(item.score)})</option>)}
+                            {options.map(item => (
+                                <option key={item.id} value={String(item.id)}>
+                                    {item.date} {item.time} {item.title} ({scoreText(item.score)})
+                                </option>
+                            ))}
                         </select>
-                        <button type="button" className="mypage-action-primary" disabled={!selected || pending} onClick={compare}>{pending ? '불러오는 중' : '비교하기'}</button>
+                        <button type="button" className="mypage-action-primary" disabled={!selected || pending} onClick={compare}>
+                            {pending ? '불러오는 중' : '비교하기'}
+                        </button>
                     </div>
                 ) : <p className="mypage-compare-muted">같은 직무의 다른 면접 기록이 없습니다.</p>}
-                {message && <p className="mypage-compare-muted" role="status">{message}</p>}
+                {message && <p className="mypage-compare-muted" role="alert">{message}</p>}
                 {comparison && (
                     <>
                         <div className="mypage-compare-scores">
-                            <div><span>이전 면접</span><strong>{scoreText(comparison.before.score)}</strong><small>{comparison.before.date}</small></div>
-                            <div><span>점수 변화</span><strong>{delta == null ? '—' : (delta > 0 ? '+' : '') + delta + '점'}</strong></div>
-                            <div><span>이후 면접</span><strong>{scoreText(comparison.after.score)}</strong><small>{comparison.after.date}</small></div>
+                            <div><span>이전 면접</span><strong>{scoreText(comparison.base.totalScore)}</strong><small>{dateLabel(comparison.base)}</small></div>
+                            <div><span>점수 변화</span><strong>{scoreDiffText(comparison.totalScoreDiff)}</strong></div>
+                            <div><span>이후 면접</span><strong>{scoreText(comparison.target.totalScore)}</strong><small>{dateLabel(comparison.target)}</small></div>
                         </div>
-                        <div className="mypage-compare-questions">
-                            {questions.map((item, index) => <button key={index} type="button"
-                                className={questionIndex === index ? 'active' : ''}
-                                onClick={() => setQuestionIndex(index)}>Q{index + 1}</button>)}
-                        </div>
-                        <h3>{beforeQuestion.text}</h3>
-                        <div className="mypage-compare-answers">
-                            <div><h4>이전 답변 · {scoreText(beforeQuestion.score)}</h4><p>{beforeQuestion.myAnswer || '답변 없음'}</p></div>
-                            <div><h4>이후 답변 · {scoreText(afterQuestion.score)}</h4><p>{afterQuestion.myAnswer || '답변 없음'}</p></div>
-                        </div>
+                        {question ? (
+                            <>
+                                <div className="mypage-compare-questions">
+                                    {comparison.questions.map((item, index) => (
+                                        <button key={item.questionId} type="button"
+                                            className={questionIndex === index ? 'active' : ''}
+                                            aria-pressed={questionIndex === index}
+                                            onClick={() => setQuestionIndex(index)}>
+                                            Q{index + 1}{item.followUp ? ' 꼬리' : ''}
+                                        </button>
+                                    ))}
+                                </div>
+                                <h3>{question.question}</h3>
+                                <p className="mypage-compare-muted">질문 점수 변화: {scoreDiffText(question.scoreDiff)}</p>
+                                <div className="mypage-compare-answers">
+                                    <CompareAnswer label="이전 답변" answer={question.base} />
+                                    <CompareAnswer label="이후 답변" answer={question.target} />
+                                </div>
+                            </>
+                        ) : <p className="mypage-compare-muted">비교할 질문이 없습니다.</p>}
                     </>
                 )}
             </section>
@@ -329,21 +449,7 @@ function MyPageContent({ isPreview, status }) {
                     ? recordsData
                     : recordsData?.content ?? [];
 
-                const mappedRecords = records.map((record) => {
-                    const dateTime = formatDateTime(
-                        record.completedAt ?? record.completeAt
-                    );
-
-                    return {
-                        id: record.interviewId,
-                        date: dateTime.date,
-                        time: dateTime.time,
-                        title: `${record.categoryName ?? '면접'} 면접 연습`,
-                        category: record.categoryName ?? '기타',
-                        score: record.totalScore,
-                        questions: []
-                    };
-                });
+                const mappedRecords = records.map(mapInterviewRecord);
 
                 setInterviewRecords(mappedRecords);
 
@@ -991,9 +1097,9 @@ function MyPageContent({ isPreview, status }) {
             {compareId !== null && interviewRecords.some(item => item.id === compareId) && (
                 <ComparisonDialog
                     record={interviewRecords.find(item => item.id === compareId)}
-                    questions={detailCache[compareId] ?? []}
+                    key={compareId}
                     records={interviewRecords}
-                    loadDetail={fetchInterviewDetail}
+                    isPreview={isPreview}
                     onClose={() => setCompareId(null)}
                 />
             )}

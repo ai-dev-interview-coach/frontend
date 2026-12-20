@@ -55,3 +55,15 @@ export function submitAnswer(answerId, answerText) {
 export function getAnswerGrading(answerId) {
     return apiRequest('/api/answers/' + answerId);
 }
+
+// 같은 카테고리의 완료된 내 면접 중 비교 가능한 기록만 조회
+export function getComparableInterviews(interviewId, { page = 0, size = 100 } = {}) {
+    const params = new URLSearchParams({ page, size });
+    return apiRequest(`/api/me/interviews/${encodeURIComponent(interviewId)}/comparables?${params}`);
+}
+
+// 질문 ID 기준으로 정렬된 비교 결과. 점수 차이는 target - base
+export function compareInterviews(baseId, targetId) {
+    const params = new URLSearchParams({ baseId, targetId });
+    return apiRequest(`/api/me/interviews/compare?${params}`);
+}
